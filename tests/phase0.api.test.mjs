@@ -235,9 +235,9 @@ test('T3 guard 禁言拦截：1 天档 + 永久档，文案含到期/永久', {s
   const bad2 = await api(`admin/users/${adminUid}/mute`, {method: 'POST', sid: adminSid, body: {days: 1, reason: 'x'}});
   assert.equal(bad2.res.status, 404, '不可处置 admin');
 
-  // 禁言站内信
+  // 禁言站内信（payload 为 JSON 列，驱动可能已解析为对象）
   const rows = await notifyRows(user.uid);
-  assert.ok(rows.some(r => String(r.payload).includes('你已被禁言')), '禁言应发站内信');
+  assert.ok(rows.some(r => (typeof r.payload === 'string' ? r.payload : JSON.stringify(r.payload)).includes('你已被禁言')), '禁言应发站内信');
 });
 
 // ============ T3：封禁拦截登录 ============
@@ -253,7 +253,7 @@ test('T3 封禁：登录 403 含原因，解封后恢复；ban 站内信', {skip
   const me = await api('me', {sid: user.sid});
   assert.equal(me.json.user, null, '封禁应清空会话');
   const rows = await notifyRows(user.uid);
-  assert.ok(rows.some(r => String(r.payload).includes('你的账号已被封禁')), '封禁应发站内信');
+  assert.ok(rows.some(r => (typeof r.payload === 'string' ? r.payload : JSON.stringify(r.payload)).includes('你的账号已被封禁')), '封禁应发站内信');
   const ub = await api(`admin/users/${user.uid}/unban`, {method: 'POST', sid: adminSid});
   assert.equal(ub.json.ok, 1);
   const lg2 = await api('login', {method: 'POST', body: {name: user.name, pw: user.pw}});
@@ -303,6 +303,7 @@ test('T3 附件删除：点号文件名可删，../x 与 a/b 类名拒绝', {ski
 // ============ T2：reset 一次性语义 ============
 test('T2 reset 一次性：改密+清会话+重放/过期 400，verified=1 语义保留', {skip: S}, async () => {
   await ensureUser();
+  await db.execute("DELETE FROM throttle WHERE k LIKE 'rt:%'"); // lim(10/时) 跨轮累积会误伤过期 token 用例，套件既有先例（reg:）
   const npw = 'qa_new_pass_12345';
   const t = await seedToken(user.uid, 'reset', 1800);
   const r1 = await api('reset', {method: 'POST', body: {token: t, pw: npw}});

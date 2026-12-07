@@ -18,7 +18,7 @@ const mail=require('../services/mail');
 const UP=config.UPLOAD_DIR;
 
 const r=express.Router();
-r.get('/me',(req,res)=>res.json({user:req.u&&U(req.u)}));
+r.get('/me',(req,res)=>res.json({user:req.u?U(req.u):null}));
 r.post('/register',lim(10,3600,'reg'),async(req,res)=>{
   const n=str(req.body?.name),m=str(req.body?.email).toLowerCase(),w=pwd(req.body?.pw);
   if(!NAME.test(n))return bad(res,'用户名需 2-20 位，仅限字母、数字、汉字、下划线');

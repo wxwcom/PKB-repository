@@ -14,7 +14,7 @@ const revisions=require('../db/repos/revisions');
 const columns=require('../db/repos/columns');
 const{filterText}=require('../services/moderation');
 const{notify}=require('../services/notify');
-const{mail}=require('../services/mail');
+const mail=require('../services/mail');
 const mention=require('../services/mention');
 
 const setK=async k=>settings.get(k);
@@ -127,7 +127,7 @@ r.post('/posts/:id/comments',auth,guard,async(req,res)=>{
   }
   if(!trust){ // 待审核时邮件提醒审核员（可配置）
     const mails=await users.staffEmails(req.u.email);
-    for(const m of mails)mail(m.email,'新评论待审核 · 技术分享站',`<p>${req.u.name} 在《${title}》发表了评论，等待审核：</p><blockquote>${b.slice(0,200)}</blockquote><p><a href="${config.BASE_URL}/admin">去后台审核</a></p>`).catch(()=>{});
+    for(const m of mails)mail.mail(m.email,'新评论待审核 · 技术分享站',`<p>${req.u.name} 在《${title}》发表了评论，等待审核：</p><blockquote>${b.slice(0,200)}</blockquote><p><a href="${config.BASE_URL}/admin">去后台审核</a></p>`).catch(()=>{});
   }
   res.json({ok:1,pending:!trust,ignored})});
 // 删自己的评论（本人或 staff）
