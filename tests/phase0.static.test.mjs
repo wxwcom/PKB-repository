@@ -45,16 +45,16 @@ const allAppJs = ['server.js', ...listJs('src')];
 
 // ============ T1 部署与依赖一致性 ============
 
-test('T1-a package.json / package-lock 无 pg 且 mysql2、pdfjs-dist 已声明', () => {
+test('T1-a package.json / package-lock 无 pg 且 mysql2 已声明', () => {
   assert.ok(!('pg' in (pkg.dependencies || {})), 'package.json dependencies 不应含 pg');
   assert.ok(!('pg' in (pkg.devDependencies || {})), 'package.json devDependencies 不应含 pg');
   assert.ok(pkg.dependencies.mysql2, 'dependencies 应声明 mysql2');
-  assert.ok(pkg.dependencies['pdfjs-dist'], 'dependencies 应声明 pdfjs-dist');
+  assert.ok(!('pdfjs-dist' in (pkg.dependencies || {})), 'pdfjs-dist npm 包运行时未使用，不应再声明（P3-10）');
   assert.ok(!lock.includes('"node_modules/pg'), 'package-lock 不应含 pg 相关包');
   assert.ok(!/"pg"\s*:/.test(lock), 'package-lock 不应含 "pg" 依赖键');
   assert.ok(!/"pg-/.test(lock), 'package-lock 不应含 pg-* 子包');
   assert.ok(lock.includes('"node_modules/mysql2"'), 'package-lock 应锁定 mysql2');
-  assert.ok(lock.includes('"node_modules/pdfjs-dist"'), 'package-lock 应锁定 pdfjs-dist');
+  assert.ok(!lock.includes('"node_modules/pdfjs-dist"'), 'package-lock 不应再锁定 pdfjs-dist（P3-10）');
   assert.ok(!fs.existsSync(path.join(ROOT, 'node_modules', 'pg')), 'node_modules 不应存在 pg 目录');
 });
 
@@ -84,13 +84,29 @@ test('T1-d README 无 PostgreSQL 残留口径', () => {
 
 test('T1-e scripts/check-deps.mjs 逻辑正确且 npm start 串联', () => {
   assert.ok(depJs.includes("'mysql2'") || depJs.includes('"mysql2"'), 'check-deps 应自检 mysql2');
-  assert.ok(depJs.includes("'pdfjs-dist'") || depJs.includes('"pdfjs-dist"'), 'check-deps 应自检 pdfjs-dist');
+  assert.ok(depJs.includes("'pdf.mjs'") && depJs.includes("'pdfjs'"), 'check-deps 应自检 vendor/pdfjs 构建文件（P3-10）');
+  assert.ok(!depJs.includes("'pdfjs-dist'") && !depJs.includes('"pdfjs-dist"'), 'check-deps 不应再硬依赖 pdfjs-dist npm 包');
   assert.ok(/process\.exit\(1\)/.test(depJs), '依赖缺失时应 exit 1 中止启动');
   assert.ok(/await import\(/.test(depJs), '应动态 import 校验可加载性');
   assert.ok(pkg.scripts.start.includes('check-deps.mjs'), 'npm start 应前置 check-deps');
   assert.ok(/check-deps\.mjs\s*&&/.test(pkg.scripts.start), 'check-deps 应与 server 启动串联（&&）');
   // 实际执行一次自检（本机已安装依赖 → 应通过）
   execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'check-deps.mjs')], {stdio: 'pipe'});
+});
+
+// P0 回归：schema.sql 以 `--` 注释开头的段（users 建表）不得在解析时被丢弃，空库启动必须能建出 users 表
+test('T1-f schema 解析剥注释后所有语句以 CREATE 开头且含 users 表', async () => {
+  const {parseSchema} = await import('../src/db/schema-parse.js');
+  const sql = read('src/db/schema.sql');
+  const stmts = parseSchema(sql);
+  assert.ok(stmts.length >= 15, `解析出的建表语句应 ≥15，实际 ${stmts.length}`);
+  assert.ok(stmts.every(s => s.startsWith('CREATE')), '过滤后每段都应以 CREATE 开头');
+  assert.ok(stmts.some(s => /CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\s+users/i.test(s)),
+    'users 建表语句不能被丢弃（首段带 -- 注释时必须剥掉后再过滤）');
+  // 与旧实现对照：不剥注释会丢掉 users 段（锁死修复语义）
+  const legacy = sql.split(';').map(s => s.trim()).filter(s => s.startsWith('CREATE'));
+  assert.ok(!legacy.some(s => /CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\s+users/i.test(s)),
+    '前置条件：旧过滤逻辑确实会丢 users 段，否则本回归失去意义');
 });
 
 // ============ T2 验证 / 重置 / 通知地基 ============

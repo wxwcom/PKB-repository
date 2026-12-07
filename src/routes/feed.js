@@ -45,8 +45,8 @@ r.get('/p/:id',async(req,res)=>{
   const img=escXml(p.cover||''),url=escXml(config.BASE_URL+'/p/'+p.id);
   let html;
   try{html=fs.readFileSync(path.join(config.PUBLIC_DIR,'index.html'),'utf8')}catch(e){return res.redirect('/#/p/'+p.id)}
-  // 先剥掉静态壳里的 og:*，避免与注入的动态 og 重复
-  html=html.replace(/<meta property="og:(title|description|image)"[^>]*>/g,'');
+  // 先剥掉静态壳里的全部 og:*（P3-12：按 property="og: 前缀统一剥，防止壳新增 og:type 等时漏剥重复）
+  html=html.replace(/<meta property="og:[^"]*"[^>]*>/g,'');
   html=html.replace('<head>','<head><link rel="canonical" href="'+url+'"><meta property="og:title" content="'+title+'"><meta property="og:description" content="'+desc+'"><meta property="og:image" content="'+img+'"><meta property="og:url" content="'+url+'">');
   html=html.replace('</head>','<script>location.replace("/#/p/'+p.id+'")</script></head>');
   res.set('Content-Type','text/html; charset=utf-8').send(html);

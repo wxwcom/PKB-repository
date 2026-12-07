@@ -18,6 +18,15 @@ const{refreshWords}=require('../services/moderation');
 const UP=config.UPLOAD_DIR;
 const IMG_KEYS=['logo','wxpay','alipay'];
 const imgKeyOk=k=>IMG_KEYS.includes(k);
+// P2-6：删除 uploads 内旧文件（basename + resolve 包含性校验，与附件删除同口径；防 ../ 越目录）
+const rmUpload=old=>{
+  if(!old||!String(old).startsWith('/uploads/'))return;
+  try{
+    const nm=path.basename(decodeURIComponent(String(old).replace('/uploads/','')));
+    const root=path.resolve(UP),fp=path.resolve(UP,nm);
+    if(fp.startsWith(root+path.sep)&&fs.existsSync(fp))fs.rm(fp,()=>{});
+  }catch(e){/* 静默：删旧图失败不影响主流程 */}
+};
 
 // ---- 二进制上传（json 之前） ----
 const upload=express.Router();
@@ -34,8 +43,7 @@ upload.post('/me/avatar',require('../middlewares/auth').auth,async(req,res)=>{
   const fn='av_'+crypto.randomBytes(4).toString('hex')+ext,fp=path.join(UP,fn);
   try{await pipeline(req,fs.createWriteStream(fp))}catch(e){fs.rm(fp,()=>{});throw e}
   const url='/uploads/'+encodeURIComponent(fn);
-  const old=req.u.avatar;
-  if(old&&old.startsWith('/uploads/'))fs.rm(path.join(UP,decodeURIComponent(old.replace('/uploads/',''))),()=>{});
+  rmUpload(req.u.avatar); // P2-6：旧头像走包含性校验删除
   await users.setAvatar(url,req.u.id);
   res.json({ok:1,url})});
 
@@ -57,9 +65,9 @@ router.post('/admin/smtp',boss,async(req,res)=>{ // SMTP 邮箱通知配置（�
   }
   resetSmtp(); // 重置缓存，下次发信重新加载
   res.json({ok:1})});
-router.get('/admin/smtp',boss,async(req,res)=>{ // 返回配置（密码打码）
+router.get('/admin/smtp',boss,async(req,res)=>{ // 返回配置（P3-5：密码只回「是否已设置」，不再回显前 2 位）
   const c={host:await settings.get('smtp_host'),port:await settings.get('smtp_port'),user:await settings.get('smtp_user'),from:await settings.get('smtp_from')};
-  const p=await settings.get('smtp_pass');c.pass=p?`${p.slice(0,2)}****`:'';
+  const p=await settings.get('smtp_pass');c.pass=p?'******':''; // 前端表单本就留空不回填，仅作「已设置」提示
   for(const k of Object.keys(c))if(!c[k])c[k]=config.SMTP[k]||'';
   res.json(c)});
 router.post('/admin/smtp/test',boss,async(req,res)=>{ // 发测试邮件
@@ -72,14 +80,14 @@ router.post('/admin/img/:key',boss,async(req,res)=>{
   const nm=str(req.query.name||key+'.png'),ext=(nm.match(/\.(png|jpe?g|gif|webp|svg)$/i)||['.png'])[0].toLowerCase();
   const fn=key+'_'+crypto.randomBytes(3).toString('hex')+ext,fp=path.join(UP,fn);
   try{await pipeline(req,fs.createWriteStream(fp))}catch(e){fs.rm(fp,()=>{});throw e}
-  const old=await settings.get(key);if(old)fs.rm(path.join(UP,decodeURIComponent(old.replace('/uploads/',''))),()=>{});
+  rmUpload(await settings.get(key)); // P2-6
   const url='/uploads/'+encodeURIComponent(fn),ts=now();
   await settings.upsert(key,url);
   await settings.upsert(key+'_ts',String(ts));
   res.json({ok:1,url:url+'?t='+ts})});
 router.delete('/admin/img/:key',boss,async(req,res)=>{
   const key=req.params.key;if(!imgKeyOk(key))return bad(res,'未知图片类型');
-  const old=await settings.get(key);if(old)fs.rm(path.join(UP,decodeURIComponent(old.replace('/uploads/',''))),()=>{});
+  rmUpload(await settings.get(key)); // P2-6
   await settings.remove(key,key+'_ts');res.json({ok:1})});
 // ---- PDF 导入：接收 PDF 存盘，前端用 pdf.js 提取文本后提交为 md ----
 router.post('/admin/pdf',staff,async(req,res)=>{
@@ -215,6 +223,7 @@ router.get('/admin/links',boss,async(req,res)=>res.json(await linksRepo.listAll(
 router.post('/admin/links',boss,async(req,res)=>{
   const d=req.body||{},name=str(d.name).slice(0,60),url=str(d.url).slice(0,255);
   if(!name||!url)return bad(res,'请填写名称与链接');
+  if(!/^https?:\/\//i.test(url))return bad(res,'链接需以 http:// 或 https:// 开头'); // P2-2：入库前协议白名单
   const f={name,url,intro:str(d.intro).slice(0,200),sort:+(d.sort)||0};
   if(d.id){const row=await linksRepo.getById(+d.id);if(!row)return bad(res,'友链不存在',404);
     await linksRepo.update({...f,id:+d.id});return res.json({ok:1,id:+d.id})}

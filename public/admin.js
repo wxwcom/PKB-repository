@@ -7,7 +7,7 @@ let me,tab='posts',cst='pending',mst='pending',SITE=null,TR=document.documentEle
 const paintAdminLogo=()=>{const s=document.getElementById('alogo');if(s)s.innerHTML=SITE&&SITE.logo?'<img class="logo-img" src="'+SITE.logo+'" alt="logo">':'<i>&lt;/&gt;</i>'};
 const R=h=>$('#main').innerHTML=h;
 const v=id=>{const el=document.getElementById(id);return el?el.value.trim():''};
-async function init(){me=(await api('me')).user;if(!SITE){try{SITE=await api('site')}catch(e){SITE={}}}
+async function init(){stopDraft();me=(await api('me')).user;if(!SITE){try{SITE=await api('site')}catch(e){SITE={}}}
  if(!me||me.role=='user'){$('#root').innerHTML=`<div class="mask" style="background:rgba(4,6,11,.55)"><div class="auth">
   <div class="badge">${SITE&&SITE.logo?'<img class="logo-img" style="width:100%;height:100%;object-fit:cover;border-radius:15px" src="'+SITE.logo+'">':'&lt;/&gt;'}</div>
   <h2>后台登录</h2>
@@ -38,7 +38,11 @@ function saveDraft(id){const bd=$('#bd');if(!bd)return;try{localStorage.setItem(
 function clearDraft(id){try{localStorage.removeItem(draftKey(id))}catch(e){}}
 function loadDraft(id){try{const s=localStorage.getItem(draftKey(id));return s?JSON.parse(s):null}catch(e){return null}}
 // ═══ 编辑器（含 PDF 导入 / 草稿 / 修订入口） ═══
+// P2-4：草稿定时器/离开钩子挂模块级，进出编辑器先清理，防止反复进入累积 setInterval 与 beforeunload
+let draftTimer=null,draftBye=null;
+const stopDraft=()=>{if(draftTimer){clearInterval(draftTimer);draftTimer=null}if(draftBye){removeEventListener('beforeunload',draftBye);draftBye=null}};
 async function edit(id){const p=id?await api('posts/'+id+'?nv=1'):{title:'',tags:'',summary:'',body:'',status:'pub'};
+ stopDraft(); // 先清上一次的定时器/监听（返回、切 tab、重复进入都会走到这）
  R(`<div class="card" style="padding:20px">
  <div id="draft-bar"></div>
  <p><input id="ti" placeholder="标题" value="${esc(p.title)}"></p><p style="display:flex;gap:10px"><input id="tg" placeholder="标签，用逗号或空格分隔" value="${esc((p.tags||'').replace(/,/g,' '))}"><select id="stt" style="width:150px;flex:0 0 150px"><option value="pub">发布<option value="draft" ${p.status=='draft'?'selected':''}>草稿</select></p><p><input id="sm" placeholder="一句话摘要（显示在列表卡片上）" value="${esc(p.summary||'')}"></p>
@@ -55,9 +59,9 @@ async function edit(id){const p=id?await api('posts/'+id+'?nv=1'):{title:'',tags
   $('#dr-no').onclick=()=>{clearDraft(id);$('#draft-bar').innerHTML='';toast('已丢弃本地草稿')};
  }
  // 定时自动保存 + 离开页面前保存
- const draftTimer=setInterval(()=>saveDraft(id),15000);
- const bye=()=>saveDraft(id);
- addEventListener('beforeunload',bye);
+ draftTimer=setInterval(()=>saveDraft(id),15000);
+ draftBye=()=>saveDraft(id);
+ addEventListener('beforeunload',draftBye);
  // 导入 .md
  $('#fm').onchange=async e=>{const f=e.target.files[0];if(!f)return;const t=await f.text();bd.value=t;if(!$('#ti').value)$('#ti').value=(t.match(/^#\s+(.+)/m)||[,f.name.replace(/\.\w+$/,'')])[1];pv()};
  $('#fu').onchange=async e=>{for(const f of e.target.files){try{bd.setRangeText('\n'+await up(f)+'\n',bd.selectionStart,bd.selectionEnd,'end');pv()}catch(x){toast(x)}}$('#ps').textContent='已插入到光标处'};
@@ -101,7 +105,7 @@ async function edit(id){const p=id?await api('posts/'+id+'?nv=1'):{title:'',tags
   }catch(e){toast(e)}};
  $('#sv').onclick=async()=>{try{
    const r=await api('admin/posts','POST',{id,title:$('#ti').value,tags:$('#tg').value,summary:$('#sm').value,body:bd.value,status:$('#stt').value});
-   clearInterval(draftTimer);removeEventListener('beforeunload',bye);clearDraft(id);
+   stopDraft();clearDraft(id);
    toast('已保存');edit(r.id)}catch(x){toast(x)}};
 }
 // ═══ 仪表盘 ═══
@@ -112,7 +116,7 @@ async function dash(){
   ${K('文章总数',s.posts,{t:s.pub+' 已发布',up:1})}
   ${K('评论总数',s.comments,s.pending?`<span class="delta down" style="color:var(--ad-amber)">${s.pending} 待审</span>`:'')}
   ${K('用户总数',s.users,{t:'+'+s.usersNew+' 本周',up:1})}
-  ${K('今日阅读',s.viewsToday)}
+  ${K('今日新文阅读',s.viewsToday)}
  </div>
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
   <div class="card"><h3 style="margin:0 0 10px;font-size:15px">🔥 热门文章</h3>
@@ -242,7 +246,7 @@ async function settings(){if(!SITE)SITE=await api('site');
   <div style="border-top:1px solid var(--line-2);padding-top:16px;margin-bottom:14px">
    <h3 style="margin:0 0 4px;font-size:15px">友情链接（前台 #/about 展示）</h3>
    <p style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><input id="lk-n" placeholder="名称" style="width:130px"><input id="lk-u" placeholder="https://…" style="width:200px"><input id="lk-i" placeholder="简介" style="width:150px"><input id="lk-s" placeholder="排序" value="0" style="width:70px"><button class="btn p" onclick="linkAdd()">添加</button></p>
-   <table class="tb">${links.map(x=>`<tr><td>${esc(x.name)}<td><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.url)}</a><td>${esc(x.intro||'')}<td class="num">${x.sort}<td style="white-space:nowrap"><button class="btn" onclick="linkEdit(${x.id},'${esc(x.name).replace(/'/g,'')}','${esc(x.url).replace(/'/g,'')}','${esc(x.intro||'').replace(/'/g,'')}',${x.sort})">编辑</button> <button class="btn d" onclick="linkDel(${x.id})">删除</button>`).join('')||'<tr><td class="muted">暂无友链'}</table>
+   <table class="tb">${links.map(x=>`<tr><td>${esc(x.name)}<td><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.url)}</a><td>${esc(x.intro||'')}<td class="num">${x.sort}<td style="white-space:nowrap"><button class="btn" data-link-edit="${x.id}" data-name="${esc(x.name)}" data-url="${esc(x.url)}" data-intro="${esc(x.intro||'')}" data-sort="${x.sort}">编辑</button> <button class="btn d" data-link-del="${x.id}">删除</button>`).join('')||'<tr><td class="muted">暂无友链'}</table>
    <div id="lk-edit"></div>
   </div>
   <div style="border-top:1px solid var(--line-2);padding-top:16px;margin-bottom:14px">
@@ -287,6 +291,13 @@ async function settings(){if(!SITE)SITE=await api('site');
 // 友链增删改排序
 const linkAdd=async()=>{const name=v('lk-n'),url=v('lk-u');if(!name||!url)return toast('请填写名称与链接');try{await api('admin/links','POST',{name,url,intro:v('lk-i'),sort:+v('lk-s')||0});toast('已添加');settings()}catch(e){toast(e)}};
 const linkDel=async id=>{if(confirm('删除该友链？'))try{await api('admin/links/'+id,'DELETE');settings()}catch(e){toast(e)}};
+// P2-1：友链编辑/删除改 data-* + 事件委托（弃内联 onclick 字符串拼接，堵 \ 逃逸注入）
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-link-edit]');
+  if(t){const d=t.dataset;linkEdit(+d.linkEdit,d.name||'',d.url||'',d.intro||'',+d.sort||0);return}
+  const t2=e.target.closest('[data-link-del]');
+  if(t2)linkDel(+t2.dataset.linkDel);
+});
 const linkEdit=(id,name,url,intro,sort)=>{
   document.getElementById('lk-edit').innerHTML=`<div class="card" style="padding:12px;margin-top:10px"><b>编辑友链 #${id}</b><p style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><input id="le-n" value="${esc(name)}" style="width:130px"><input id="le-u" value="${esc(url)}" style="width:200px"><input id="le-i" value="${esc(intro)}" style="width:150px"><input id="le-s" value="${sort}" style="width:70px"><button class="btn p" id="le-save">保存</button> <button class="btn" id="le-cancel">取消</button></p></div>`;
   document.getElementById('le-cancel').onclick=()=>document.getElementById('lk-edit').innerHTML='';

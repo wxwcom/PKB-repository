@@ -38,7 +38,7 @@ const openNotify=async()=>{
   try{
    const list=await api('notify');
    const body=panel.querySelector('.npb');
-   body.innerHTML=list.length?list.map(x=>`<div class="np-item ${x.rd?'':'unread'}" data-id="${x.id}" data-pid="${x.payload.pid||''}" data-anchor="${x.payload.anchor||''}" tabindex="0">
+   body.innerHTML=list.length?list.map(x=>`<div class="np-item ${x.rd?'':'unread'}" data-id="${x.id}" data-pid="${esc(x.payload.pid||'')}" data-anchor="${esc(x.payload.anchor||'')}" tabindex="0">
      <b>${x.type=='comment'?'💬 新评论':x.type=='audit'?'✅ 审核通过':x.type=='mention'?'📣 提到了你':x.type=='reply'?'↩️ 新回复':'📢 系统'}</b>
      <span>${esc(x.payload.title||'')}</span>
      <small>${x.payload.by?'来自 '+esc(x.payload.by)+' · ':''}${D(x.ts)}</small>
@@ -392,7 +392,7 @@ async function aboutPage(){
    <div class="u-head"><h1>关于我</h1></div>
    <div class="md" id="md">${aboutMd?md(aboutMd):'<p class="muted">站长还没写自我介绍。</p>'}</div>
    <h3 style="margin:26px 0 10px;font-size:15px">友情链接</h3>
-   <div class="link-grid">${links.map(l=>`<a class="link-card" href="${safe(l.url)}" target="_blank" rel="noopener"><b>${esc(l.name)}</b><small>${esc(l.intro||'')}</small></a>`).join('')||'<p class="muted">暂无友链。</p>'}</div>
+   <div class="link-grid">${links.map(l=>`<a class="link-card" href="${esc(safe(l.url))}" target="_blank" rel="noopener"><b>${esc(l.name)}</b><small>${esc(l.intro||'')}</small></a>`).join('')||'<p class="muted">暂无友链。</p>'}</div>
   </main></div>`;
   $('#app').classList.remove('solo');
   enhanceMd($('#md'));
@@ -451,7 +451,9 @@ const renderErr=e=>{const msg=(e&&e.message)||'加载失败';const el=$('#app');
 function route(){
   const raw=location.hash.slice(2),qs=raw.indexOf('?')>=0?raw.slice(raw.indexOf('?')+1):'';
   const pathPart=qs?raw.slice(0,raw.indexOf('?')):raw;
-  const h=pathPart.split('/'),a=decodeURIComponent(h[1]||'');
+  const h=pathPart.split('/');
+  // P3-2：畸形 hash（如 #/u/%）防 URIError 中断路由，解码失败按原文回退
+  let a='';try{a=decodeURIComponent(h[1]||'')}catch(e){a=h[1]||''}
   const cId=+(new URLSearchParams(qs).get('c')||0);
   scrollTo(0,0);document.title=SITE.name||'技术分享站';
   const bar=document.getElementById('read-prog');if(bar)bar.style.width='0';

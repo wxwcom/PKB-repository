@@ -6,7 +6,7 @@ const SELECT_DETAIL='SELECT p.*,COALESCE(u.nickname,u.name) author,COALESCE(u.av
 // 列表：kw/tag 已由调用方 likeEsc 转义；不带 page 返回裸数组（契约不变）
 const buildWhere=({staffAll,kw,tag,favUid})=>{
   const a=[],w=[];
-  if(!staffAll)w.push("p.status='pub'");
+  if(!staffAll)w.push("p.status=\'pub\'");
   if(kw){a.push(`%${kw}%`);w.push(`(p.title LIKE ? OR p.body LIKE ? OR p.tags LIKE ?)`);a.push(`%${kw}%`,`%${kw}%`)}
   if(tag){a.push(`%,${tag},%`);w.push(`CONCAT(',',p.tags,',') LIKE ?`)}
   if(favUid){a.push(favUid);w.push(`p.id IN (SELECT pid FROM favs WHERE uid=?)`)}
@@ -14,7 +14,8 @@ const buildWhere=({staffAll,kw,tag,favUid})=>{
 };
 const list=async opts=>{
   const{a,w}=buildWhere(opts||{});
-  return q(`${SELECT_LIST} ${w.length?'WHERE '+w.join(' AND '):''} ORDER BY p.pin DESC,p.ts DESC`,a);
+  // P1-3：无 page 时封顶 500 条，防全量拉取把响应撑到 MB 级（前端 ALL 缓存契约不变）
+  return q(`${SELECT_LIST} ${w.length?'WHERE '+w.join(' AND '):''} ORDER BY p.pin DESC,p.ts DESC LIMIT 500`,a);
 };
 const count=async opts=>{
   const{a,w}=buildWhere(opts||{});
@@ -26,14 +27,16 @@ const listPage=async opts=>{
   a.push(size,(page-1)*size);
   return q(`${SELECT_LIST} ${w.length?'WHERE '+w.join(' AND '):''} ORDER BY p.pin DESC,p.ts DESC LIMIT ? OFFSET ?`,a);
 };
-const getVisible=(id,staff)=>q1(`${SELECT_DETAIL} WHERE p.id=? AND (p.status='pub' OR ?)`,[id,staff?1:0]);
+const getVisible=(id,staff)=>q1(`${SELECT_DETAIL} WHERE p.id=? AND (p.status=\'pub\' OR ?)`,[id,staff?1:0]);
 const getAny=id=>q1('SELECT * FROM posts WHERE id=?',[id]);
 const incViews=id=>q('UPDATE posts SET views=views+1 WHERE id=?',[id]);
 const getMeta=id=>q1('SELECT id,title,uid FROM posts WHERE id=?',[id]);
-const stats=()=>q1('SELECT COUNT(*) n,(SELECT COUNT(*) FROM posts WHERE status="pub") pub FROM posts');
+const stats=()=>q1('SELECT COUNT(*) n,(SELECT COUNT(*) FROM posts WHERE status=\'pub\') pub FROM posts');
+// P2-3：口径=「近 24h 内新建文章的历史阅读之和」（非全天阅读量）。根治需阅读流水表，属产品级改动；
+// 为避免误导运营，后台展示名同步改为「今日新文阅读」。
 const viewsToday=since=>q1('SELECT COALESCE(SUM(views),0) n FROM posts WHERE ts>?',[since]);
-const hot=()=>q('SELECT id,title,views,ts FROM posts WHERE status="pub" ORDER BY views DESC LIMIT 8');
-const latest=()=>q('SELECT id,title,views,ts FROM posts WHERE status="pub" ORDER BY ts DESC LIMIT 8');
+const hot=()=>q('SELECT id,title,views,ts FROM posts WHERE status=\'pub\' ORDER BY views DESC LIMIT 8');
+const latest=()=>q('SELECT id,title,views,ts FROM posts WHERE status=\'pub\' ORDER BY ts DESC LIMIT 8');
 const create=({title,tags,summary,body,status,pin,ts,upd,uid,cover,column_id})=>q('INSERT INTO posts(title,tags,summary,body,status,pin,ts,upd,uid,cover,column_id) VALUES(?,?,?,?,?,?,?,?,?,?,?)',[title,tags,summary,body,status,pin,ts,upd,uid||1,cover||'',column_id||null]);
 const update=({title,tags,summary,body,status,pin,id,cover,column_id,upd})=>q('UPDATE posts SET title=?,tags=?,summary=?,body=?,status=?,pin=?,cover=?,column_id=?,upd=? WHERE id=?',[title,tags,summary,body,status,pin,cover||'',column_id||null,upd||null,id]);
 const remove=id=>q('DELETE FROM posts WHERE id=?',[id]);
@@ -45,15 +48,15 @@ const restoreContent=({id,title,tags,summary,body,upd})=>q('UPDATE posts SET tit
 // 相关文章：同 tags 任一命中，≤5 篇，不含自己
 const related=(id,tags)=>{
   const list=(tags||'').split(',').filter(Boolean).slice(0,5);
-  if(!list.length)return q('SELECT id,title,tags,summary,cover,ts FROM posts WHERE status="pub" AND id<>? ORDER BY ts DESC LIMIT 5',[id]);
+  if(!list.length)return q('SELECT id,title,tags,summary,cover,ts FROM posts WHERE status=\'pub\' AND id<>? ORDER BY ts DESC LIMIT 5',[id]);
   const cond=list.map(()=>'FIND_IN_SET(?,tags)').join(' OR ');
-  return q(`SELECT id,title,tags,summary,cover,ts FROM posts WHERE status='pub' AND id<>? AND (${cond}) ORDER BY ts DESC LIMIT 5`,[id,...list]);
+  return q(`SELECT id,title,tags,summary,cover,ts FROM posts WHERE status=\'pub\' AND id<>? AND (${cond}) ORDER BY ts DESC LIMIT 5`,[id,...list]);
 };
 // RSS：近 N 篇 pub
-const recent=limit=>q('SELECT id,title,summary,ts FROM posts WHERE status="pub" ORDER BY ts DESC LIMIT ?',[limit]);
+const recent=limit=>q('SELECT id,title,summary,ts FROM posts WHERE status=\'pub\' ORDER BY ts DESC LIMIT ?',[limit]);
 // 个人主页：最近文章（仅公开）
-const listByUser=(uid,limit)=>q('SELECT p.id,p.title,p.tags,p.summary,p.cover,p.ts,p.views,(SELECT COUNT(*) FROM favs WHERE pid=p.id) fav,COALESCE(u.nickname,u.name) author FROM posts p LEFT JOIN users u ON u.id=p.uid WHERE p.uid=? AND p.status="pub" ORDER BY p.ts DESC LIMIT ?',[uid,limit]);
-const countByUser=async uid=>(await q1('SELECT COUNT(*) n FROM posts WHERE uid=? AND status="pub"',[uid])).n;
+const listByUser=(uid,limit)=>q('SELECT p.id,p.title,p.tags,p.summary,p.cover,p.ts,p.views,(SELECT COUNT(*) FROM favs WHERE pid=p.id) fav,COALESCE(u.nickname,u.name) author FROM posts p LEFT JOIN users u ON u.id=p.uid WHERE p.uid=? AND p.status=\'pub\' ORDER BY p.ts DESC LIMIT ?',[uid,limit]);
+const countByUser=async uid=>(await q1('SELECT COUNT(*) n FROM posts WHERE uid=? AND status=\'pub\'',[uid])).n;
 // 专栏上下篇
-const neighbor=(column_id,ts,dir)=>q(`SELECT id,title FROM posts WHERE column_id=? AND status='pub' AND ts ${dir?'>' :'<'} ? ORDER BY ts ${dir?'ASC':'DESC'} LIMIT 1`,[column_id,ts]);
+const neighbor=(column_id,ts,dir)=>q(`SELECT id,title FROM posts WHERE column_id=? AND status=\'pub\' AND ts ${dir?'>' :'<'} ? ORDER BY ts ${dir?'ASC':'DESC'} LIMIT 1`,[column_id,ts]);
 module.exports={list,count,listPage,getVisible,getAny,incViews,getMeta,stats,viewsToday,hot,latest,create,update,remove,togglePin,hasAny,seed,restoreContent,related,recent,neighbor,listByUser,countByUser};

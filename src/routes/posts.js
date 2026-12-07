@@ -4,6 +4,7 @@ const config=require('../config');
 const{auth}=require('../middlewares/auth');
 const guard=require('../middlewares/guard');
 const{bad,str,now,likeEsc,isStaff}=require('../lib/util');
+const{lim}=require('../middlewares/limit');
 const posts=require('../db/repos/posts');
 const comments=require('../db/repos/comments');
 const favs=require('../db/repos/favs');
@@ -127,7 +128,7 @@ r.post('/posts/:id/comments',auth,guard,async(req,res)=>{
   }
   if(!trust){ // 待审核时邮件提醒审核员（可配置）
     const mails=await users.staffEmails(req.u.email);
-    for(const m of mails)mail.mail(m.email,'新评论待审核 · 技术分享站',`<p>${req.u.name} 在《${title}》发表了评论，等待审核：</p><blockquote>${b.slice(0,200)}</blockquote><p><a href="${config.BASE_URL}/admin">去后台审核</a></p>`).catch(()=>{});
+    for(const m of mails)mail.mail(m.email,'新评论待审核 · 技术分享站',`<p>${mail.escHtml(req.u.name)} 在《${mail.escHtml(title)}》发表了评论，等待审核：</p><blockquote>${mail.escHtml(b.slice(0,200))}</blockquote><p><a href="${config.BASE_URL}/admin">去后台审核</a></p>`).catch(()=>{});
   }
   res.json({ok:1,pending:!trust,ignored})});
 // 删自己的评论（本人或 staff）
@@ -137,8 +138,9 @@ r.delete('/comments/:id',auth,async(req,res)=>{
   if(c.uid!==req.u.id&&!isStaff(req.u))return bad(res,'无权限',403);
   await comments.remove(+req.params.id);
   res.json({ok:1})});
-r.post('/posts/:id/fav',auth,async(req,res)=>{const a=[req.u.id,+req.params.id];
-  const d=await favs.remove(a[0],a[1]);if(!d.affectedRows)await favs.add(a[0],a[1]);res.json({ok:1})});
+r.post('/posts/:id/fav',auth,guard,lim(30,60,'fav'),async(req,res)=>{ // P2-5：禁言/封禁拦截 + 限频；P3-8：INSERT IGNORE 使 toggle 竞态不再 500
+  const a=[req.u.id,+req.params.id];
+  const ins=await favs.add(a[0],a[1]);if(!ins.affectedRows)await favs.remove(a[0],a[1]);res.json({ok:1})});
 // ---- 评论点赞/感谢（T12，切换式） ----
 const likes=require('../db/repos/likes');
 const toggleReact=kind=>async(req,res)=>{
@@ -149,8 +151,8 @@ const toggleReact=kind=>async(req,res)=>{
   const n=await likes.recompute(cid);
   res.json({ok:1,n:kind==='like'?n.likes:n.thanks});
 };
-r.post('/comments/:id/like',auth,toggleReact('like'));
-r.post('/comments/:id/thanks',auth,toggleReact('thanks'));
+r.post('/comments/:id/like',auth,guard,lim(60,60,'react'),toggleReact('like'));
+r.post('/comments/:id/thanks',auth,guard,lim(60,60,'react'),toggleReact('thanks'));
 // ---- 专栏 ----
 r.get('/columns',async(req,res)=>res.json(await columns.listAll()));
 r.get('/columns/:id/posts',async(req,res)=>{

@@ -134,11 +134,12 @@ tar xzf uploads-2025-01-01.tgz
 ## 已知限制（如实）
 
 - hash 路由下，RSS/og 对**非 JS 抓取器**的正文不完整：`GET /p/:id` 已服务端注入 og 标签（分享卡片基本可达），但正文不承诺对抓取器完整呈现。
-- `GET /p/:id` 直出页与静态壳的 og 标签会重复（抓取器取第一个，无功能影响）。
 - staff 在 `#/board` 公开列表看不到他人的 rejected 留言（管理面板 `/admin` 可查全部）。
 - 草稿自动保存存 localStorage，按文章分键，**跨设备不同步**。
 - KaTeX 仅支持界定符内侧无空格的 `$…$` / `$$…$$` 写法（`$ x $` 不会识别）。
 - PDF 导入提取纯文本，**丢样式丢图**（决策冻结）。
+- **JSON 请求体上限 2MB**（`express.json`）：超长文章正文保存会返回 413。单篇建议 ≤2MB；超长内容可拆分或后续按路由放宽。
+- CSP 已启用（`object-src 'none'`/`base-uri 'self'`/`frame-ancestors` 等立即生效），但 `script-src` 暂含 `'unsafe-inline'`（后台模板仍有内联 `onclick`），属已知纵深防御缺口，待内联事件迁移后收紧。
 
 ## 刻意不做清单（决策冻结）
 

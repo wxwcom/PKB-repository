@@ -4,7 +4,9 @@ const $=s=>document.querySelector(s),
       D=t=>new Date(t*1000).toLocaleDateString();
 const api=async(p,m='GET',b)=>{const r=await fetch('/api/'+p,{method:m,headers:{'Content-Type':'application/json'},body:b&&JSON.stringify(b)});let d;try{d=await r.json()}catch(e){d={err:'服务响应异常'}}if(!r.ok)throw Object.assign(new Error(d.err||'出错了'),d);return d};
 const toast=t=>{const e=document.createElement('div');e.className='toast';e.textContent=t.message||t;document.body.append(e);setTimeout(()=>e.remove(),2400)};
-const safe=u=>/^\s*(javascript|data|vbscript):/i.test(u)?'#':u;
+// safe()：URL 协议黑名单（P2-2 加固：先剔除 \t\n\r 再匹配，堵 java\tscript: 类内嵌空白绕过；
+// 返回清洗后 URL，避免把控制字符带进 href/src）
+const safe=u=>{const s=String(u==null?'':u).replace(/[\t\n\r]/g,'');return /^\s*(javascript|data|vbscript):/i.test(s)?'#':s};
 // 行内渲染：先抽行内代码占位 → @提及 chip（白名单字符集，esc 已先行）→ 媒体/链接/bold
 const inl=s=>{
   const ic=[];

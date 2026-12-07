@@ -10,11 +10,11 @@ r.get('/site',async(req,res)=>{
   const wxpay=await settings.get('wxpay'),alipay=await settings.get('alipay');
   const desc=await settings.get('site_desc'),foot=await settings.get('site_foot');
   const sw_action=await settings.get('sw_action')||'reject'; // 敏感词处置策略（后台 UI 回显用，附加字段）
-  const smtp=await settings.get('smtp_host')||config.SMTP.host?{configured:true}:{configured:false};
   const tt=async k=>k?'?t='+(await settings.get(k+'_ts')||''):'';
+  // P3-4：不再公开回传 smtp.configured（轻微信息泄漏；后台走 GET /admin/smtp 专口）
   res.json({logo:logo?logo+await tt('logo'):null,name:name||null,
     wxpay:wxpay?wxpay+await tt('wxpay'):null,alipay:alipay?alipay+await tt('alipay'):null,
-    desc:desc||null,foot:foot||null,sw_action,smtp})});
+    desc:desc||null,foot:foot||null,sw_action})});
 // 友链（公开）
 r.get('/links',async(req,res)=>res.json(await linksRepo.listAll()));
 // 关于我（公开：settings.k='about_md'）

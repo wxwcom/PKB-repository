@@ -54,7 +54,7 @@ r.post('/logout',async(req,res)=>{if(req.tok)await sess.removeByTok(req.tok);res
 r.post('/forgot',lim(5,3600,'fg'),async(req,res)=>{
   const m=str(req.body?.email).toLowerCase(),u=m&&await users.findByEmail(m);
   if(u&&await throttle.bump('mail:'+u.id,3600)<=3){const l=`${config.BASE_URL}/#/reset/${await tokens.mk(u.id,'reset',1800)}`;
-    mail.mail(m,'重置密码 · 技术分享站',`<p>${u.name}，你好：</p><p>请在 30 分钟内点击下面的链接设置新密码：</p><p><a href="${l}">${l}</a></p><p>如果不是你本人操作，请忽略这封邮件。</p>`)}
+    mail.mail(m,'重置密码 · 技术分享站',`<p>${mail.escHtml(u.name)}，你好：</p><p>请在 30 分钟内点击下面的链接设置新密码：</p><p><a href="${l}">${l}</a></p><p>如果不是你本人操作，请忽略这封邮件。</p>`).catch(()=>{})} // P3-1：补 catch，防 loadMailCfg 抖动成 unhandled rejection
   res.json({ok:1})});
 r.post('/reset',lim(10,3600,'rt'),async(req,res)=>{
   const w=pwd(req.body?.pw);if(w.length<8)return bad(res,'密码至少 8 位');
@@ -70,16 +70,17 @@ r.post('/me/password',auth,async(req,res)=>{
   await users.setPassword(await hash(w),req.u.id);
   await sess.removeOthers(req.u.id,req.tok); // 清其他会话，保留当前
   res.json({ok:1})});
-// ---- T11 自助改邮箱：验证通过才替换 ----
-r.post('/me/email',auth,async(req,res)=>{
+// ---- T11 自助改邮箱：验证通过才替换（P1-2：IP 限频 + 每账号发信限频，防邮件轰炸） ----
+r.post('/me/email',auth,lim(5,3600,'meem'),async(req,res)=>{
   const m=str(req.body?.email).toLowerCase(),w=pwd(req.body?.pw);
   if(!EMAIL.test(m))return bad(res,'邮箱格式不正确');
   if(!(await check(w,req.u.pw)))return bad(res,'密码错误',400);
   if(m===String(req.u.email||'').toLowerCase())return bad(res,'新邮箱与当前邮箱相同');
   if(await users.emailExists(m))return bad(res,'该邮箱已被使用');
+  if(await throttle.bump('mail:'+req.u.id,3600)>3)return bad(res,'验证邮件发送过于频繁，请稍后再试',429);
   await settings.upsert('pe:'+req.u.id,m); // 待验证邮箱暂存（验证通过才落库）
   const link=`${config.BASE_URL}/api/verify?t=${await tokens.mk(req.u.id,'email',86400)}`;
-  mail.mail(m,'验证新邮箱 · 技术分享站',`<p>${req.u.name}，你好：</p><p>请点击下面的链接完成新邮箱验证，验证通过后才会替换：</p><p><a href="${link}">${link}</a></p>`).catch(()=>{});
+  mail.mail(m,'验证新邮箱 · 技术分享站',`<p>${mail.escHtml(req.u.name)}，你好：</p><p>请点击下面的链接完成新邮箱验证，验证通过后才会替换：</p><p><a href="${link}">${link}</a></p>`).catch(()=>{});
   res.json({ok:1})});
 // ---- T11 邮件偏好（默认关） ----
 r.get('/me/prefs',auth,async(req,res)=>res.json(await userPrefs.get(req.u.id)));

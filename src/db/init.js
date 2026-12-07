@@ -9,7 +9,9 @@ const throttle=require('./repos/throttle');
 const tokens=require('./repos/tokens');
 const sess=require('./repos/sess');
 const SCHEMA=fs.readFileSync(path.join(__dirname,'schema.sql'),'utf8');
-const initSchema=async()=>{for(const st of SCHEMA.split(';').map(s=>s.trim()).filter(s=>s.startsWith('CREATE')))await q(st)};
+const{parseSchema}=require('./schema-parse');
+// P0 修复：parseSchema 先剥 `--` 行注释再过滤，避免 users 建表段因前缀注释被丢弃（空库启动失败）
+const initSchema=async()=>{for(const st of parseSchema(SCHEMA))await q(st)};
 const seed=async()=>{
   if(!await users.hasAny()){
     const w=config.ADMIN_PASSWORD||crypto.randomBytes(9).toString('base64url');

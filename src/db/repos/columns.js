@@ -6,6 +6,6 @@ const create=({name,intro,sort,ts})=>q('INSERT INTO columns(name,intro,sort,ts) 
 const remove=id=>q('DELETE FROM columns WHERE id=?',[id]);
 const countPosts=async id=>(await q1('SELECT COUNT(*) n FROM posts WHERE column_id=?',[id])).n;
 // 专栏文章（分页调用方传 limit/offset）
-const posts=({id,limit,offset})=>q("SELECT id,title,tags,summary,cover,views,pin,ts FROM posts WHERE column_id=? AND status='pub' ORDER BY pin DESC,ts DESC LIMIT ? OFFSET ?",[id,limit,offset]);
-const countPostsAll=async id=>(await q1('SELECT COUNT(*) n FROM posts WHERE column_id=? AND status="pub"',[id])).n;
+const posts=({id,limit,offset})=>q("SELECT id,title,tags,summary,cover,views,pin,ts FROM posts WHERE column_id=? AND status=\'pub\' ORDER BY pin DESC,ts DESC LIMIT ? OFFSET ?",[id,limit,offset]);
+const countPostsAll=async id=>(await q1('SELECT COUNT(*) n FROM posts WHERE column_id=? AND status=\'pub\'',[id])).n;
 module.exports={listAll,getById,create,remove,countPosts,posts,countPostsAll};
