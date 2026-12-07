@@ -1050,5 +1050,113 @@ body{min-height:100vh;display:flex;flex-direction:column}
   .npb{max-height:calc(100vh - var(--bar-h) - 90px)}   /* 横屏矮窗防截断 */
 }
 
+/* ════════════════════════════════════════════
+   UI 布局均衡 v7（详情页：内容带几何 / 评论修复 / 间距节奏 / 等高网格 / 空态）
+   依据：.workbuddy/ui-layout1-visual-spec.md v1.1 §2.2（按 §2.4 拼接表吸收）
+        + .workbuddy/ui-layout2-ux-spec.md v1.2 §六 体验边界补丁
+   拼接铁律：间距/布局归 V7 块，体验边界归 Phase2 补丁；
+            §2.4 表中 4 行规则由 V7 单一持有，Phase2 对应行已删，勿重复拼接
+   追加式覆盖：同特异性后者胜出；不动 v6（D0–E6）既有决策
+   插入位置：E4 之前（保持 E4 :active 提速「样式表最末」语义）
+   ════════════════════════════════════════════ */
+
+/* ── V7-0 · .art 内容带：跨满 col2+3 收回第三空轨；主列封顶 720px 可读宽；组内居中 ──
+   现状：.art 只占 .page 中列，>1120px 右侧 276px 空轨；1200–1400px 视口 main 被挤到
+   347–500px（25–30 CJK 字/行）+ 同宽空轨，拥挤与空旷同源。
+   grid-column:2/-1 与 `.page:has(> .art)` 塌缩第三轨几何等价，但无需 :has 即生效；
+   main 封顶 720px → 内容 656px ≈ 45 CJK 字/行；富余对称留白。 */
+.art{display:grid;
+  grid-column:2/-1;
+  grid-template-columns:minmax(0,720px) 210px;
+  gap:24px;
+  justify-content:center;
+  align-items:start;
+  margin-top:0;            /* 去 L579 的 14px：顶缘与 .side 首链接盒顶齐平 */
+  padding:0 0 60px}        /* 去 L249 的 16px 顶偏移；页脚呼吸 60 保留 */
+.art:not(:has(.toc)){grid-template-columns:minmax(0,720px);justify-content:center}
+  /* 无目录页（专栏/个人/关于/留言板）回收 210px 幻影轨；同样封顶 720px 保持全站行宽一致
+     （规范 P2 原写 minmax(0,1fr)，因 V7-0 加宽了 .art 轨道，1fr 会让 .md 行宽失控，故统一 720px 封顶） */
+@media(max-width:880px){
+  .art{grid-column:auto;grid-template-columns:minmax(0,1fr)}   /* 单列壳必须回流，否则 2/-1 生成隐式第二列 */
+}
+
+/* ── V7-1 · .cm 评论条目：元信息行 + 全宽正文 + 全宽操作条 + 缩进回复 ── */
+/* 裁决 L611/L760/L788 三处旧定义：本条为唯一生效版 */
+.cm{
+  display:flex;
+  flex-wrap:wrap;            /* 根治：不换行导致正文/操作条被挤成竖排 */
+  align-items:center;        /* 根治：stretch 把 .mchip 拉成巨型胶囊 */
+  column-gap:11px;
+  row-gap:0;                 /* 段距由 margin 精确控制，见下 */
+  position:relative;
+  padding:12px 0;
+  border-bottom:1px solid var(--line-2);
+}
+.cm .av{flex:0 0 34px;object-fit:cover}
+.cm>b{flex:0 1 auto;min-width:0;max-width:12em;margin-right:0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cm>.mchip{flex:0 0 auto}
+.cm>span.muted{flex:0 0 auto;margin-left:auto}   /* 时间右锚定（可裁剪，见规范 §2.1-2） */
+.cm>div.cbody,.cm>div.cm-actions,.cm>div.msg-reply,.cm>div:not([class]){flex:0 0 100%}
+.cm>div.cbody{margin-top:8px}                    /* 覆盖 L927 的 4px；压住 L622 (0,2,1) 靠后胜 */
+.cm>div.cm-actions{margin-top:8px}               /* 锁死 D5 的 8px，不被 L622 末子规则改写 */
+.cm>div.cm-reply{flex:0 1 calc(100% - 36px);min-width:0;margin:0 0 0 36px}
+  /* L791 竖线/padding 保留；0 1+min-width:0 收缩兜底；margin-top:0 同时压住 L622 末子 4px */
+@media(max-width:640px){
+  .cm>div.cm-reply{margin-left:16px;padding-left:8px;flex-basis:calc(100% - 16px)}
+  /* 小屏缩进减半（ux M4）：选择器必须 (0,2,1)，.cm-reply/(0,1,0) 会被上一行压死 */
+}
+#cmt-list>.cm:first-child{padding-top:4px}       /* 评论标题→首条 12px 耦合（8+4） */
+
+/* ── V7-1b · 评论头部身份合并（用户拍板：隐藏纯文本昵称，保留可点 @chip 作唯一身份） ──
+   自精确作用域：只隐藏「后面紧跟 .mchip」的 b——个人主页评论 tab 的 b 内是文章标题链接、
+   留言板/子回复的 b 后跟日期 span，都不受影响。 */
+.cm>b:has(+ .mchip){display:none}
+.cm>.mchip{margin-left:0!important}
+  /* 模板内联 margin-left:4px 原是「名↔chip」间距；名字隐藏后 chip 靠 column-gap 11px 即够，
+     归零保持元信息行间距 11px 一致。!important 用于压内联样式（普通类选择器压不过内联）；
+     只命中 .cm 直接子 chip（头部），cbody 内提及 chip 不受影响。
+     如不接受 !important，删本行即回退为 15px（11+4）净距，可接受。 */
+
+/* ── V7-2 · 相关文章：跨行等高 + 标题/摘要行数封顶 + 小屏收 1 列 ── */
+.rel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;grid-auto-rows:1fr}
+@media(max-width:560px){
+  .rel-grid{grid-template-columns:1fr}   /* CJK 长题在 2×230px 列里拥挤（ux M5）；必须置于基础规则之后，同特异性靠后胜 */
+}
+.rel-card b{font-size:13.5px;line-height:1.5;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rel-card small{color:var(--m);font-size:12px;line-height:1.5;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* ── V7-3 · main 卡片：L250/L580 重复定义归一（.art 几何已并入 V7-0） ── */
+.art>main{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r-lg);
+  padding:32px;box-shadow:var(--sh-1)}           /* 归一 L250/L580；入场动画沿用 L580 声明不动 */
+
+/* ── V7-4 · 目录栏空态降密度（≤880 单列回流已并入 V7-0） ── */
+.toc{top:calc(var(--bar-h) + 14px)}              /* 统一 12/14 两套 sticky 偏移 */
+.toc>span.muted{display:block;padding:4px 0 4px 9px;margin-left:-10px;
+  color:var(--m);font-size:12px}                 /* 与 .toc a 的 9px/-10px 内缩对齐；--m 保对比度 */
+.toc:has(>span.muted)::before{opacity:.55}       /* 空态弱化「目录」标签；无 :has 仅损失减淡 */
+@media(max-width:880px){
+  .toc:not(.toc-drawer){display:none}            /* 空目录不占宽；有标题时 JS 已转 .toc-drawer */
+}
+
+/* ── V7-5 · 左导航密度 + 赞助条间距 ── */
+.side{position:sticky;top:calc(var(--bar-h) + 14px);display:flex;flex-direction:column;gap:4px}
+.sponsor-inline{margin:16px 0 0}                 /* 覆盖 L688 的 20px 0 4px */
+
+/* ══ 体验边界补丁（Phase2 权威；与 V7 块拼接，无重叠属性） ══
+   拼接表 §2.4 中 4 行（.cm-reply 收缩兜底 / .cm b 12em / ≤640 缩进减半 / rel clamp+560px 单列）
+   已由 V7-1/V7-2 单一持有，此处不重复定义，防双值/同特异性竞态。 */
+.md{overflow-wrap:anywhere}                      /* 长内容防撑破（收尾项：.md/.cbody） */
+.cm .cbody{overflow-wrap:anywhere}
+.art>main h1{overflow-wrap:anywhere}
+.cm .muted{white-space:nowrap}
+.cm{scroll-margin-top:calc(var(--bar-h) + 12px)} /* 锚点防遮挡；与 V7-1 的 .cm 分持不同属性，天然复合 */
+html{scroll-padding-top:calc(var(--bar-h) + 12px)}
+@media(max-width:880px){
+  .mchip{padding:2px 8px;margin:1px 3px}   /* 触控 ≥24px；头部 chip 的 margin-left 已由 V7-1b 归零 */
+}
+
 /* ═══ E4 · 按下反馈提速（必须置于样式表最末才能同特异性胜出） ═══ */
 button:active,a:active{transition-duration:.06s}
