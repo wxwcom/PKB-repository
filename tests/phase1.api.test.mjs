@@ -458,6 +458,7 @@ test('T11 POST /me/password：旧密码校验 + 清其他会话 + 当前会话�
 
 // ============ T11：改邮箱（验证后才替换） ============
 test('T11 POST /me/email：验证通过才落库，验证前原邮箱不变', {skip: S}, async () => {
+  await db.execute("DELETE FROM throttle WHERE k LIKE 'meem:%'"); // lim(5/时) 跨轮累积会误伤（reg:/rt: 同类先例），本用例连调 3 次该接口
   const u = await mkUser('qa_em');
   const newEmail = `new_${u.name}@qa.test`;
   const badPw = await api('me/email', {method: 'POST', sid: u.sid, body: {email: newEmail, pw: 'wrong_password_9'}});

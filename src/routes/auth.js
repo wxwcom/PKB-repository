@@ -26,7 +26,7 @@ r.post('/register',lim(10,3600,'reg'),async(req,res)=>{
   if(w.length<8)return bad(res,'密码至少 8 位');
   let u;try{const ins=await users.insert({name:n,email:m,pw:await hash(w),verified:config.NEEDV?0:1,ts:now()});u={id:ins.insertId}}
   catch(e){if(e.code=='ER_DUP_ENTRY')return bad(res,'用户名或邮箱已被注册');throw e}
-  if(config.NEEDV)mail.sendVerify(u.id,n,m).catch(console.error);
+  if(config.NEEDV){const vt=await tokens.mk(u.id,'verify',86400);mail.sendVerify(u.id,n,m,vt).catch(console.error);} // 同步建令牌再发信（竞态根治）：sendVerify 不再内部重建令牌，避免其异步 DELETE 吞掉并行写入的同 kind 令牌
   res.json({ok:1,verify:config.NEEDV})});
 r.get('/verify',async(req,res)=>{
   const t=req.query.t;let r=await tokens.use(t)('verify');
