@@ -1,0 +1,5 @@
+highlight.js 11.9.0
+BSD-3-Clause
+https://github.com/highlightjs/highlight.js
+files: highlight.min.js, styles/github.min.css, styles/github-dark.min.css
+source: @highlightjs/cdn-assets@11.9.0 (npm)

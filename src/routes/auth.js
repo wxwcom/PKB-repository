@@ -1,0 +1,122 @@
+// 账号与个人空间路由（T4/T5/T6/T11）
+const express=require('express'),crypto=require('crypto'),fs=require('fs'),path=require('path');
+const{pipeline}=require('stream/promises');
+const config=require('../config');
+const{auth}=require('../middlewares/auth');
+const{lim}=require('../middlewares/limit');
+const{bad,str,pwd,now,sha,rnd,hash,check,U,NAME,EMAIL}=require('../lib/util');
+const users=require('../db/repos/users');
+const sess=require('../db/repos/sess');
+const tokens=require('../db/repos/tokens');
+const throttle=require('../db/repos/throttle');
+const settings=require('../db/repos/settings');
+const userPrefs=require('../db/repos/user_prefs');
+const postsRepo=require('../db/repos/posts');
+const commentsRepo=require('../db/repos/comments');
+const favsRepo=require('../db/repos/favs');
+const mail=require('../services/mail');
+const UP=config.UPLOAD_DIR;
+
+const r=express.Router();
+r.get('/me',(req,res)=>res.json({user:req.u&&U(req.u)}));
+r.post('/register',lim(10,3600,'reg'),async(req,res)=>{
+  const n=str(req.body?.name),m=str(req.body?.email).toLowerCase(),w=pwd(req.body?.pw);
+  if(!NAME.test(n))return bad(res,'用户名需 2-20 位，仅限字母、数字、汉字、下划线');
+  if(!EMAIL.test(m))return bad(res,'邮箱格式不正确');
+  if(w.length<8)return bad(res,'密码至少 8 位');
+  let u;try{const ins=await users.insert({name:n,email:m,pw:await hash(w),verified:config.NEEDV?0:1,ts:now()});u={id:ins.insertId}}
+  catch(e){if(e.code=='ER_DUP_ENTRY')return bad(res,'用户名或邮箱已被注册');throw e}
+  if(config.NEEDV)mail.sendVerify(u.id,n,m).catch(console.error);
+  res.json({ok:1,verify:config.NEEDV})});
+r.get('/verify',async(req,res)=>{
+  const t=req.query.t;let r=await tokens.use(t)('verify');
+  if(r)await users.setVerified(r.uid);
+  if(!r){ // 邮箱变更验证（kind='email'）：通过才替换 email 并置 verified
+    r=await tokens.use(t)('email');
+    if(r){const pe=await settings.get('pe:'+r.uid);if(pe)await users.setEmailVerified(pe,r.uid);await settings.remove('pe:'+r.uid,'pe:'+r.uid)}
+  }
+  res.redirect('/#/v/'+(r?'ok':'bad'))});
+r.post('/resend',lim(5,3600,'rs'),async(req,res)=>{const id=str(req.body?.id),u=id&&await users.findUnverified(id);
+  if(u&&await throttle.bump('mail:'+u.id,3600)<=3)mail.sendVerify(u.id,u.name,u.email).catch(console.error);res.json({ok:1})});
+r.post('/login',async(req,res)=>{
+  const id=str(req.body?.name),w=pwd(req.body?.pw),k1=`lg:ip:${req.ip}`,k2=`lg:${req.ip}|${id.toLowerCase()}`,W=900;
+  const t=Math.max(await throttle.wait(k1,30,W),await throttle.wait(k2,5,W));
+  if(t)return bad(res,`尝试次数过多，请 ${t} 分钟后再试`,429);
+  const u=id&&await users.findByLogin(id);
+  const ok=u?await check(w,u.pw):(await hash(w),false);
+  if(!ok){await throttle.bump(k1,W);await throttle.bump(k2,W);return bad(res,'账号或密码错误',401)}
+  if(u.banned)return bad(res,'账号已被封禁：'+(u.ban_reason||'无'),403); // 登录同口径拦截
+  if(!u.verified)return res.status(403).json({err:'邮箱尚未验证，请先点击邮件中的链接',verify:true});
+  await throttle.remove(k2);
+  const s=rnd();await sess.create(sha(s),u.id,now()+30*86400);
+  res.cookie('sid',s,{httpOnly:true,sameSite:'lax',secure:config.BASE_URL.startsWith('https'),maxAge:30*864e5}).json({user:U(u)})});
+r.post('/logout',async(req,res)=>{if(req.tok)await sess.removeByTok(req.tok);res.clearCookie('sid').json({ok:1})});
+r.post('/forgot',lim(5,3600,'fg'),async(req,res)=>{
+  const m=str(req.body?.email).toLowerCase(),u=m&&await users.findByEmail(m);
+  if(u&&await throttle.bump('mail:'+u.id,3600)<=3){const l=`${config.BASE_URL}/#/reset/${await tokens.mk(u.id,'reset',1800)}`;
+    mail.mail(m,'重置密码 · 技术分享站',`<p>${u.name}，你好：</p><p>请在 30 分钟内点击下面的链接设置新密码：</p><p><a href="${l}">${l}</a></p><p>如果不是你本人操作，请忽略这封邮件。</p>`)}
+  res.json({ok:1})});
+r.post('/reset',lim(10,3600,'rt'),async(req,res)=>{
+  const w=pwd(req.body?.pw);if(w.length<8)return bad(res,'密码至少 8 位');
+  const rec=await tokens.use(req.body?.token)('reset');if(!rec)return bad(res,'链接无效或已过期，请重新申请');
+  await users.setPasswordAndVerified(await hash(w),rec.uid);
+  await sess.removeByUid(rec.uid);
+  res.json({ok:1})});
+// ---- T11 自助改密：改后清其他会话（保留当前） ----
+r.post('/me/password',auth,async(req,res)=>{
+  const old=pwd(req.body?.old),w=pwd(req.body?.pw);
+  if(!(await check(old,req.u.pw)))return bad(res,'旧密码错误',400);
+  if(w.length<8)return bad(res,'密码至少 8 位');
+  await users.setPassword(await hash(w),req.u.id);
+  await sess.removeOthers(req.u.id,req.tok); // 清其他会话，保留当前
+  res.json({ok:1})});
+// ---- T11 自助改邮箱：验证通过才替换 ----
+r.post('/me/email',auth,async(req,res)=>{
+  const m=str(req.body?.email).toLowerCase(),w=pwd(req.body?.pw);
+  if(!EMAIL.test(m))return bad(res,'邮箱格式不正确');
+  if(!(await check(w,req.u.pw)))return bad(res,'密码错误',400);
+  if(m===String(req.u.email||'').toLowerCase())return bad(res,'新邮箱与当前邮箱相同');
+  if(await users.emailExists(m))return bad(res,'该邮箱已被使用');
+  await settings.upsert('pe:'+req.u.id,m); // 待验证邮箱暂存（验证通过才落库）
+  const link=`${config.BASE_URL}/api/verify?t=${await tokens.mk(req.u.id,'email',86400)}`;
+  mail.mail(m,'验证新邮箱 · 技术分享站',`<p>${req.u.name}，你好：</p><p>请点击下面的链接完成新邮箱验证，验证通过后才会替换：</p><p><a href="${link}">${link}</a></p>`).catch(()=>{});
+  res.json({ok:1})});
+// ---- T11 邮件偏好（默认关） ----
+r.get('/me/prefs',auth,async(req,res)=>res.json(await userPrefs.get(req.u.id)));
+r.post('/me/prefs',auth,async(req,res)=>{await userPrefs.setEmailNotify(req.u.id,!!req.body?.email_notify);res.json({ok:1,...await userPrefs.get(req.u.id)})});
+// ---- T11 资料与头像 ----
+r.post('/me/profile',auth,async(req,res)=>{
+  const nickname=str(req.body?.nickname).slice(0,32),sign=str(req.body?.sign).slice(0,200);
+  if(nickname.length>32)return bad(res,'昵称最多 32 字');
+  await users.setProfile({nickname,sign,id:req.u.id});
+  res.json({ok:1,nickname,sign})});
+r.delete('/me/avatar',auth,async(req,res)=>{
+  const old=req.u.avatar;
+  if(old&&old.startsWith('/uploads/')){ // 仅回收本服务生成的头像（av_ 前缀），防孤儿文件
+    const nm=path.basename(decodeURIComponent(old.replace('/uploads/','')));
+    if(nm.startsWith('av_')){ // path.resolve 包含性校验：解析后必须仍在 uploads 之内
+      const root=path.resolve(UP),fp=path.resolve(UP,nm);
+      if(fp.startsWith(root+path.sep)&&fs.existsSync(fp))fs.rm(fp,()=>{}); // 失败静默，不影响响应
+    }
+  }
+  await users.setAvatar('',req.u.id);res.json({ok:1})});
+// ---- T11 个人主页（公开） ----
+r.get('/u/:name',async(req,res)=>{
+  const u=await users.findByName(str(req.params.name));
+  if(!u||u.banned)return bad(res,'用户不存在',404);
+  const uid=u.id;
+  const[ps,cs,fs2,pc,cc,fc]=await Promise.all([
+    postsRepo.listByUser(uid,10),
+    commentsRepo.listByUser(uid,10),
+    favsRepo.listByUser(uid,10),
+    postsRepo.countByUser(uid),
+    commentsRepo.countByUser(uid),
+    favsRepo.countByUser(uid)]);
+  res.json({user:{name:u.name,nickname:u.nickname||'',avatar:u.avatar||'',sign:u.sign||'',role:u.role,ts:u.ts},
+    posts:{list:ps,total:pc},comments:{list:cs,total:cc},favs:{list:fs2,total:fc}})});
+// ---- T6 @提及候选（登录，≤8） ----
+r.get('/users/mention',auth,async(req,res)=>{
+  const kw=str(req.query.q).slice(0,20);
+  if(!kw)return res.json([]);
+  res.json(await users.searchMention(kw,8))});
+module.exports=r;

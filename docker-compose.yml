@@ -1,0 +1,9 @@
+services:
+  db:
+    image: mysql:8
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment: {MYSQL_ROOT_PASSWORD: change_me, MYSQL_USER: tech, MYSQL_PASSWORD: change_me, MYSQL_DATABASE: techshare}
+    ports: ["127.0.0.1:3306:3306"]
+    volumes: [mysqldata:/var/lib/mysql]
+    restart: unless-stopped
+volumes: {mysqldata: {}}

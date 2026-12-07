@@ -1,0 +1,5 @@
+KaTeX 0.16.11
+MIT
+https://github.com/KaTeX/KaTeX
+files: katex.min.js, katex.min.css, fonts/*.woff2 (20)
+source: katex@0.16.11 (npm)

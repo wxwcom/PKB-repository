@@ -1,0 +1,5 @@
+pdfjs-dist 4.10.38
+Apache-2.0
+https://github.com/mozilla/pdf.js
+files: pdf.mjs, pdf.worker.mjs (legacy build)
+source: node_modules/pdfjs-dist@4.10.38 legacy/build (本机已有依赖)

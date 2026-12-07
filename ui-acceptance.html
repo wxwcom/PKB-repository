@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UI 精修验收页 · 技术分享站</title>
+<link rel="stylesheet" href="public/app.css?v=62">
+<style>
+  /* 仅验收页自身的排版，不参与被验收样式 */
+  .demo-sec{margin:0 0 26px;padding:18px 20px;background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r-lg);box-shadow:var(--sh-1)}
+  .demo-sec h2{margin:0 0 4px;font-size:15px;color:var(--t)}
+  .demo-sec .hint{margin:0 0 14px;font-size:12px;color:var(--m)}
+  .demo-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .demo-bar-wrap{border:1px dashed var(--line);border-radius:var(--r-sm);overflow:hidden}
+</style>
+</head>
+<body>
+<canvas id="canvas-bg"></canvas>
+<div id="read-prog" class="read-prog"></div>
+
+<header class="bar"><div class="w">
+  <a class="logo" href="javascript:void 0"><span id="logo-slot"><i>&lt;/&gt;</i></span><span class="logo-text" id="site-name">技术分享站</span></a>
+  <div class="search"><form id="nav-sf" onsubmit="return false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke-linecap="round"/></svg><input id="nav-q" placeholder="搜索帖子、标签、关键字"><button type="submit" class="btn pill" style="border:0;background:var(--ac);color:var(--on-ac);height:26px;font-size:12.5px">搜索</button></form></div>
+  <div class="bar-actions">
+    <button class="icon-btn m-only" id="ms-toggle" title="搜索" aria-label="搜索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke-linecap="round"/></svg></button>
+    <button class="icon-btn" id="nb" title="通知" style="position:relative" aria-label="通知"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span id="nbadge" class="nbadge">3</span></button>
+    <button class="btn" id="th" title="切换明暗" aria-label="切换明暗主题"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg></button>
+    <span id="ua"><span class="ua-chip"><span class="me-av sm">站</span><b>站长</b></span> <a class="ua-link" href="javascript:void 0">后台</a> <a class="ua-link" href="javascript:void 0">退出</a></span>
+  </div>
+</div></header>
+
+<div class="page" style="grid-template-columns:minmax(0,1fr)">
+  <div class="main">
+
+    <div class="demo-sec">
+      <h2>0 · 双主题切换（验收用，非站点功能）</h2>
+      <p class="hint">点击切换浅色/深色，重点看主按钮文字、弱化文字、chips、评论操作条在两套主题下的对比度。</p>
+      <div class="demo-row">
+        <button class="btn p" id="demo-theme">切换到深色主题</button>
+        <span class="muted" id="demo-theme-txt">当前：浅色（暖纸）</span>
+      </div>
+    </div>
+
+    <div class="demo-sec">
+      <h2>1 · 顶栏工具栏（布局 / 间距 / 图标层级 / 红点骑缝）</h2>
+      <p class="hint">三枚图标按钮应为同规格 34px 描边方块、16px 线性 SVG、基线对齐；通知红点应骑在右上角缝；主题按钮不再是裸字符。</p>
+      <div class="demo-bar-wrap">
+        <div class="w" style="height:var(--bar-h);display:flex;align-items:center;gap:16px">
+          <div class="search" style="flex:1">
+            <form onsubmit="return false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke-linecap="round"/></svg><input placeholder="搜索帖子、标签、关键字"><button type="submit" class="btn pill" style="border:0;background:var(--ac);color:var(--on-ac);height:26px;font-size:12.5px">搜索</button></form>
+          </div>
+          <div class="bar-actions">
+            <button class="icon-btn" aria-label="通知" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="nbadge">12</span></button>
+            <button class="btn" aria-label="切换明暗主题"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-sec">
+      <h2>2 · 按钮族（高度归一 34px / 四态反馈 / 主按钮文字对比度）</h2>
+      <p class="hint">主行动按钮为深梅字压粉底（对比度 5.08，原来白字 3.09）；次级按钮描边；悬停见描边/填充变化，按下见 0.06s 态，Tab 键可见粉色焦点环。</p>
+      <div class="demo-row">
+        <button class="btn p">登录 / 注册</button>
+        <button class="btn-fill">登 录</button>
+        <button class="btn-line">注 册</button>
+        <button class="btn">次级按钮</button>
+        <button class="btn" disabled>禁用态</button>
+        <a class="btn" href="javascript:void 0" style="display:inline-grid;padding:0 16px">链接钮</a>
+      </div>
+      <div class="demo-row" style="margin-top:14px">
+        <button class="btn p">发表评论</button>
+        <button class="btn p">★ 已收藏 12</button>
+        <button class="sponsor-btn wx sm">💬 微信赞助</button>
+        <button class="sponsor-btn al sm">🅰️ 支付宝</button>
+      </div>
+    </div>
+
+    <div class="demo-sec">
+      <h2>3 · 筛选 chips（34px / 选中态粉底文字达标）</h2>
+      <p class="hint">未选中为弱化色（已加深至 4.57 达标）；选中态文字用 --ac-t（浅色 #b84569）。</p>
+      <div class="filters" style="padding:0">
+        <a class="chip on" href="javascript:void 0">最新 · 128 篇</a>
+        <a class="chip" href="javascript:void 0">热门</a>
+        <a class="chip" href="javascript:void 0">前端</a>
+        <a class="chip" href="javascript:void 0">后端</a>
+        <a class="chip" href="javascript:void 0">工具</a>
+      </div>
+    </div>
+
+    <div class="demo-sec">
+      <h2>4 · 评论操作条（赞/谢胶囊 &gt; 回复 &gt; 删除危险态）</h2>
+      <p class="hint">赞/谢为 30px 胶囊计数钮；回复/删除为文本钮；删除悬停变红（防止误操作）；移动端触控放大至 36px。</p>
+      <div class="cm">
+        <span class="av">阿</span>
+        <b>阿强</b>
+        <a class="mchip" href="javascript:void 0">@阿强</a>
+        <span class="muted" style="font-size:12px">2026/12/7</span>
+        <div class="cbody">评论正文示例：这是一段评论内容，用来检查正文行高、弱化时间戳层级与操作条间距。</div>
+        <div class="cm-actions">
+          <button class="btn-react on" aria-label="点赞">♥ 3</button>
+          <button class="btn-react" aria-label="感谢">🙏 1</button>
+          <button class="btn-reply">回复</button>
+          <button class="btn-del">删除</button>
+        </div>
+      </div>
+      <div class="cm">
+        <span class="av">贝</span>
+        <b>贝贝</b>
+        <span class="muted" style="font-size:12px">2026/12/6</span>
+        <div class="cbody">第二条评论：未激活的赞/谢按钮应为描边胶囊弱化色，悬停描边变粉。</div>
+        <div class="cm-actions">
+          <button class="btn-react">♥ 0</button>
+          <button class="btn-react">🙏 0</button>
+          <button class="btn-reply">回复</button>
+          <button class="btn-del">删除</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-sec">
+      <h2>5 · 输入框 / textarea（统一描边 + 聚焦粉环）</h2>
+      <p class="hint">评论/留言输入框不再裸灰槽；聚焦时描边变粉并带柔光圈。</p>
+      <div class="mention-wrap" style="margin-bottom:16px">
+        <textarea rows="3" maxlength="1000" placeholder="写下你的想法，可用 @提及 他人（最多 5 人）"></textarea>
+      </div>
+      <div class="card" style="padding:14px">
+        <input placeholder="普通输入框（后台表单同款）" style="width:100%;margin-bottom:10px">
+        <input type="password" placeholder="密码输入框">
+      </div>
+    </div>
+
+    <div class="demo-sec">
+      <h2>6 · 通知面板（关闭钮圆形化 / 未读竖条 / 条目悬停）</h2>
+      <p class="hint">未读条目左侧粉色竖条；关闭钮 30px 圆形、悬停旋转；条目悬停统一 surface-2。</p>
+      <div class="npanel" style="position:static;width:min(360px,100%)">
+        <div class="nph">通知 <button class="npc" aria-label="关闭通知面板">✕</button></div>
+        <div class="npb" style="max-height:none">
+          <div class="np-item unread" tabindex="0"><b>💬 新评论</b><span>《技术分享站上线啦》有新评论</span><small>来自 阿强 · 2026/12/7</small></div>
+          <div class="np-item unread" tabindex="0"><b>📣 提到了你</b><span>贝贝在评论中 @了你</span><small>来自 贝贝 · 2026/12/7</small></div>
+          <div class="np-item"><b>✅ 审核通过</b><span>你的留言已通过审核</span><small>2026/12/6</small></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-sec">
+      <h2>7 · Tab 栏 / 分隔线 / 键盘焦点环</h2>
+      <p class="hint">Tab 悬停变深、激活粉色下划线；分隔线统一「行间浅档 / 结构深档」；按 Tab 键应能看到所有可交互元素的粉色焦点环。</p>
+      <div class="tab-bar">
+        <button class="on">文章 128</button>
+        <button>评论 46</button>
+        <button>收藏 12</button>
+      </div>
+      <div class="rev-list">
+        <b>修订历史（最近 50 条）</b>
+        <div class="rev-item"><span>rev 3 · 2026/12/7</span><button data-rev="3">回滚到此版本</button></div>
+        <div class="rev-item"><span>rev 2 · 2026/12/6</span><button data-rev="2">回滚到此版本</button></div>
+      </div>
+    </div>
+
+    <div class="demo-sec">
+      <h2>8 · 后台组件（KPI 卡 / 状态胶囊 / 危险按钮 / 数字列）</h2>
+      <p class="hint">后台此前这些类全部零样式破损，现已补齐：KPI 四列统计卡、绿/琥珀状态胶囊、删除按钮危险态、数字右对齐。</p>
+      <div class="kpi-row">
+        <div class="kpi"><small>文章总数</small><b>128</b><span class="delta up">+12 本周</span></div>
+        <div class="kpi"><small>评论总数</small><b>46</b><span class="delta up">+5 本周</span></div>
+        <div class="kpi"><small>待审评论</small><b>3</b><span class="delta down">-2 较昨日</span></div>
+        <div class="kpi"><small>成员数</small><b>27</b><span class="delta up">+3 本周</span></div>
+      </div>
+      <div class="card" style="overflow:auto">
+        <table class="tb">
+          <tr><th>标题</th><th>状态</th><th style="text-align:right">阅读</th><th style="width:180px">操作</th></tr>
+          <tr><td>文章标题示例 A</td><td><span class="chip-st ok">已发布</span></td><td class="num">1024</td><td style="white-space:nowrap"><button class="btn">编辑</button> <button class="btn d">删除</button></td></tr>
+          <tr><td>文章标题示例 B</td><td><span class="chip-st pending">草稿</span></td><td class="num">0</td><td style="white-space:nowrap"><button class="btn">编辑</button> <button class="btn d">删除</button></td></tr>
+          <tr><td>文章标题示例 C</td><td><span class="chip-st">已归档</span></td><td class="num">88</td><td style="white-space:nowrap"><button class="btn">编辑</button> <button class="btn d">删除</button></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="demo-sec">
+      <h2>9 · Toast 提示（此前裸样式漂在页顶）</h2>
+      <p class="hint">点击按钮查看 toast 的胶囊浮层样式。</p>
+      <div class="demo-row">
+        <button class="btn p" id="demo-toast">弹出 toast</button>
+      </div>
+    </div>
+
+    <div class="demo-sec">
+      <h2>10 · 弱化文字层级（footer / 元信息）</h2>
+      <p class="hint">弱化文字从过浅的 #8a7f70（3.5 达不到 4.5）加深为 #786d5f，层级仍在但更易读。</p>
+      <p class="muted">这是 muted 弱化文字示例，页脚、说明文字、时间戳均走这一层级。</p>
+      <div class="pmeta"><span>2026/12/7</span><span class="dot-sep">·</span><span>1024 阅读</span><span class="dot-sep">·</span><span class="node">前端</span></div>
+    </div>
+
+  </div>
+</div>
+<footer class="w muted" id="site-foot">内容由站长整理分享</footer>
+
+<script>
+  // 验收页自身逻辑：主题切换 + toast 演示（与站点逻辑无关）
+  const R=document.documentElement;
+  R.dataset.theme=localStorage.t||'light';
+  const paint=()=>{
+    const dark=R.dataset.theme=='dark';
+    const btn=document.getElementById('demo-theme'),txt=document.getElementById('demo-theme-txt');
+    if(btn){btn.textContent=dark?'切换到浅色主题':'切换到深色主题';txt.textContent='当前：'+(dark?'深色（暖黑）':'浅色（暖纸）')}
+    const d=document.getElementById('hljs-dark');
+  };
+  paint();
+  document.getElementById('demo-theme').onclick=()=>{
+    R.dataset.theme=R.dataset.theme=='dark'?'light':'dark';
+    localStorage.t=R.dataset.theme;paint();
+  };
+  document.getElementById('demo-toast').onclick=()=>{
+    const e=document.createElement('div');e.className='toast';e.textContent='操作成功，这是 toast 提示样式';
+    document.body.append(e);setTimeout(()=>e.remove(),2400);
+  };
+</script>
+</body>
+</html>

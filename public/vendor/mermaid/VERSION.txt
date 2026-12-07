@@ -1,0 +1,5 @@
+mermaid 10.9.3
+MIT
+https://github.com/mermaid-js/mermaid
+files: mermaid.min.js
+source: mermaid@10.9.3 (npm)

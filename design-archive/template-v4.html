@@ -1,0 +1,383 @@
+<!doctype html><html lang="zh-CN" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>技术分享站 · 模板 v4（参考 bt.sb）</title><style>
+/* ════════════════════════════════════════════
+   技术分享站 · 模板 v4
+   结构参考 bt.sb 三栏论坛 · 双主题（暖纸 / 暖黑）
+   ════════════════════════════════════════════ */
+:root{
+  --bg:#f6f3ee;          /* 暖纸底 */
+  --surface:#ffffff;     /* 白卡 */
+  --surface-2:#faf7f2;   /* 更浅一档 */
+  --line:#e9e2d6;
+  --line-2:#f0ebe1;
+  --t:#292219;
+  --t-2:#4d443a;
+  --m:#8a7f70;
+  --m-2:#a89c8b;
+  --ac:#e07b39;          /* 沉稳暖橙 */
+  --ac-h:#c9662a;
+  --ac-bg:rgba(224,123,57,.10);
+  --ac-bg-2:rgba(224,123,57,.06);
+  --pink:#e8748c;        /* 活动按钮粉 */
+  --gold:#e3a93c;--silver:#98a2ad;--bronze:#c08356;
+  --r-xs:5px;--r-sm:8px;--r:12px;--r-lg:16px;--r-pill:99px;
+  --nav-w:186px;--side-w:276px;--max:1400px;--bar-h:60px;
+  --sh-1:0 1px 2px rgba(60,42,20,.05);
+  --sh-2:0 2px 8px rgba(60,42,20,.07),0 10px 28px rgba(60,42,20,.05);
+  --sh-3:0 8px 30px rgba(60,42,20,.14);
+  --ease:cubic-bezier(.22,.61,.36,1);
+  font:14.5px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  color-scheme:light;
+}
+[data-theme=dark]{
+  --bg:#171310;
+  --surface:#211b15;
+  --surface-2:#28211a;
+  --line:#332a20;
+  --line-2:#2b231a;
+  --t:#efe6d9;
+  --t-2:#cfc2af;
+  --m:#9a8d7b;
+  --m-2:#7a6e5e;
+  --ac:#e8955a;
+  --ac-h:#f2ab74;
+  --ac-bg:rgba(232,149,90,.13);
+  --ac-bg-2:rgba(232,149,90,.08);
+  --pink:#e0879b;
+  --gold:#e3b04c;--silver:#8d99a6;--bronze:#c98d62;
+  --sh-1:0 1px 2px rgba(0,0,0,.3);
+  --sh-2:0 2px 10px rgba(0,0,0,.35);
+  --sh-3:0 10px 34px rgba(0,0,0,.5);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button,input{font:inherit}
+::selection{background:var(--ac-bg)}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:rgba(140,110,70,.22);border-radius:99px}
+::-webkit-scrollbar-thumb:hover{background:rgba(140,110,70,.36)}
+
+/* ── 顶栏 ── */
+.bar{position:sticky;top:0;z-index:60;background:var(--surface);border-bottom:1px solid var(--line-2)}
+.bar .w{max-width:var(--max);margin:0 auto;padding:0 20px;height:var(--bar-h);display:flex;align-items:center;gap:16px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:16px;flex:0 0 auto}
+.logo .mask-av{width:30px;height:30px;border-radius:9px;background:linear-gradient(145deg,#e8955a,#c9662a);color:#fff;display:grid;place-items:center;font:800 12px/1 ui-monospace,Consolas,monospace}
+.logo small{display:block;font-size:10px;color:var(--m);font-weight:500;letter-spacing:.06em}
+.search{flex:1;display:flex;justify-content:center;min-width:0}
+.search form{display:flex;align-items:center;gap:8px;width:min(440px,100%);height:38px;padding:0 5px 0 15px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-pill);transition:all .2s var(--ease)}
+.search form:focus-within{border-color:var(--ac);box-shadow:0 0 0 3px var(--ac-bg-2);background:var(--surface)}
+.search svg{width:15px;height:15px;color:var(--m-2);flex:0 0 auto}
+.search input{flex:1;min-width:0;border:0;background:none;outline:none;font-size:13.5px;color:var(--t)}
+.search input::placeholder{color:var(--m-2)}
+.search .go{height:29px;padding:0 18px;border:0;border-radius:var(--r-pill);background:var(--ac);color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;transition:all .18s var(--ease)}
+.search .go:hover{background:var(--ac-h)}
+.bar-actions{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+.pill-btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:var(--r-pill);font-size:12.5px;font-weight:600;cursor:pointer;border:0;transition:all .18s var(--ease)}
+.pill-btn.lottery{background:linear-gradient(120deg,#ec8aa0,var(--pink));color:#fff;box-shadow:0 3px 10px -3px rgba(232,116,140,.5)}
+.pill-btn.lottery:hover{filter:brightness(1.05);transform:translateY(-1px)}
+.icon-btn{width:34px;height:34px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;cursor:pointer;color:var(--t-2);font-size:14px;transition:all .18s var(--ease)}
+.icon-btn:hover{border-color:var(--ac);color:var(--ac)}
+.me-av{width:32px;height:32px;border-radius:50%;background:var(--ac-bg);color:var(--ac);border:1px solid rgba(224,123,57,.3);display:grid;place-items:center;font-size:12px;font-weight:700}
+
+/* ── 三栏 ── */
+.page{max-width:var(--max);margin:0 auto;padding:14px 20px 40px;display:grid;grid-template-columns:var(--nav-w) minmax(0,1fr) var(--side-w);gap:18px;align-items:start}
+
+/* ── 左导航 ── */
+.nav{
+  position:sticky;top:calc(var(--bar-h) + 14px);
+  background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r-lg);
+  padding:10px;box-shadow:var(--sh-1);
+  max-height:calc(100vh - var(--bar-h) - 28px);overflow-y:auto;scrollbar-width:thin;
+}
+.nav a{
+  display:flex;align-items:center;gap:10px;padding:8px 11px;border-radius:var(--r-sm);
+  color:var(--t-2);font-size:13.5px;transition:all .16s var(--ease);position:relative;
+}
+.nav a:hover{background:var(--surface-2);color:var(--t)}
+.nav a.on{background:var(--ac-bg);color:var(--ac-h);font-weight:600}
+.nav a.on::before{content:'';position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--ac)}
+.nav .ic{width:17px;height:17px;flex:0 0 17px;display:grid;place-items:center;color:var(--m);transition:color .16s var(--ease)}
+.nav a:hover .ic,.nav a.on .ic{color:var(--ac)}
+.nav .grp{font-size:10.5px;font-weight:700;letter-spacing:.1em;color:var(--m-2);padding:14px 11px 5px;text-transform:uppercase}
+.nav .grp-row{display:flex;align-items:center;justify-content:space-between;padding:14px 11px 5px}
+.nav .grp-row .grp{padding:0}
+.nav .grp-row a{padding:0;font-size:11px;color:var(--m-2)}
+.nav .grp-row a:hover{background:none;color:var(--ac)}
+
+/* ── 主区 ── */
+.main{min-width:0;padding-top:2px}
+.banner{
+  position:relative;border-radius:var(--r-lg);overflow:hidden;
+  border:1px solid var(--line-2);
+  background:
+    radial-gradient(700px 240px at 18% -10%,rgba(224,123,57,.22),transparent 65%),
+    radial-gradient(560px 220px at 88% 110%,rgba(232,116,140,.16),transparent 70%),
+    linear-gradient(120deg,#2e2318,#1d1712 60%,#241b13);
+  color:#f4ede2;
+  padding:30px 30px 26px;min-height:150px;
+  display:flex;flex-direction:column;justify-content:center;
+}
+[data-theme=light] .banner{color:#f7f1e7}
+.banner .kick{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:rgba(244,237,226,.65);font-weight:600;margin-bottom:9px}
+.banner h1{margin:0 0 8px;font-size:24px;line-height:1.3;font-weight:800;letter-spacing:-.3px}
+.banner h1 em{font-style:normal;color:#f2b268}
+.banner p{margin:0;font-size:13px;color:rgba(244,237,226,.78);max-width:520px;line-height:1.65}
+.banner .go{position:absolute;right:24px;bottom:22px;height:34px;padding:0 20px;border:0;border-radius:var(--r-pill);background:var(--ac);color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:0 6px 18px -6px rgba(224,123,57,.6);transition:all .18s var(--ease)}
+.banner .go:hover{transform:translateY(-1px);filter:brightness(1.06)}
+
+/* 筛选胶囊 */
+.filters{display:flex;align-items:center;gap:6px;padding:14px 2px 12px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 15px;border-radius:var(--r-pill);background:transparent;border:1px solid transparent;color:var(--m);font-size:13px;font-weight:500;cursor:pointer;transition:all .16s var(--ease)}
+.chip svg{width:14px;height:14px}
+.chip:hover{background:var(--surface);border-color:var(--line);color:var(--t-2)}
+.chip.on{background:var(--ac-bg);border-color:rgba(224,123,57,.35);color:var(--ac-h);font-weight:700}
+
+/* 帖子列表 */
+.list-card{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--sh-1)}
+.post{display:flex;gap:13px;align-items:flex-start;padding:15px 18px;border-bottom:1px solid var(--line-2);cursor:pointer;transition:background .16s var(--ease)}
+.post:last-child{border-bottom:0}
+.post:hover{background:var(--surface-2)}
+.post:hover .pt{color:var(--ac-h)}
+.pav{width:40px;height:40px;flex:0 0 40px;border-radius:var(--r-sm);display:grid;place-items:center;font-size:15px;font-weight:800;color:#fff}
+.c1{background:linear-gradient(145deg,#e8955a,#c9662a)}
+.c2{background:linear-gradient(145deg,#7fa8d9,#5b82b5)}
+.c3{background:linear-gradient(145deg,#84b98a,#5e9665)}
+.c4{background:linear-gradient(145deg,#d98a9a,#b56476)}
+.c5{background:linear-gradient(145deg,#b39ddb,#8f79bd)}
+.pbody{flex:1;min-width:0}
+.pt{margin:0 0 6px;font-size:15px;font-weight:650;line-height:1.42;color:var(--t);letter-spacing:-.1px;transition:color .16s var(--ease)}
+.pt .badge{display:inline-flex;align-items:center;height:19px;padding:0 8px;margin-left:7px;border-radius:var(--r-xs);font-size:10.5px;font-weight:700;vertical-align:1px}
+.badge.best{background:var(--ac-bg);color:var(--ac-h);border:1px solid rgba(224,123,57,.3)}
+.badge.closed{background:rgba(91,130,181,.12);color:#5b82b5;border:1px solid rgba(91,130,181,.28)}
+.pmeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--m-2)}
+.pmeta .node{display:inline-flex;align-items:center;gap:4px;color:var(--ac-h);font-weight:600}
+.pmeta .node svg{width:12px;height:12px}
+.pmeta .dot-sep{color:var(--m-2);opacity:.5}
+.pmeta .tag{color:var(--m)}
+.preply{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:4px}
+.rcount{min-width:34px;height:24px;padding:0 9px;border-radius:var(--r-pill);background:var(--surface-2);border:1px solid var(--line);display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--m)}
+.post:hover .rcount{border-color:rgba(224,123,57,.35);color:var(--ac-h)}
+.rcount.hot{background:var(--ac-bg);border-color:rgba(224,123,57,.3);color:var(--ac-h)}
+.rcount svg{width:12px;height:12px}
+
+/* ── 右栏 ── */
+.rail{position:sticky;top:calc(var(--bar-h) + 14px);display:flex;flex-direction:column;gap:14px}
+.box{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--sh-1)}
+.site{padding:16px}
+.site .head{display:flex;gap:11px;align-items:center;margin-bottom:10px}
+.site .head .mask-av{width:42px;height:42px;border-radius:11px;background:linear-gradient(145deg,#e8955a,#c9662a);color:#fff;display:grid;place-items:center;font:800 15px/1 ui-monospace,Consolas,monospace;flex:0 0 42px}
+.site .head b{display:block;font-size:14.5px;color:var(--t)}
+.site .head small{color:var(--m);font-size:11.5px}
+.site p{margin:0 0 12px;font-size:12.5px;line-height:1.7;color:var(--m)}
+.site .btns{display:flex;gap:8px}
+.btn{flex:1;height:33px;border-radius:var(--r-sm);font-size:12.5px;font-weight:700;cursor:pointer;transition:all .18s var(--ease);display:grid;place-items:center}
+.btn-fill{background:var(--ac);color:#fff;border:0}
+.btn-fill:hover{background:var(--ac-h)}
+.btn-line{background:transparent;color:var(--t-2);border:1px solid var(--line)}
+.btn-line:hover{border-color:var(--ac);color:var(--ac)}
+.tabs{display:flex;border-bottom:1px solid var(--line-2)}
+.tabs .tb{flex:1;padding:11px 0;text-align:center;font-size:12.5px;font-weight:600;color:var(--m);cursor:pointer;position:relative;transition:color .16s var(--ease)}
+.tabs .tb.on{color:var(--ac-h)}
+.tabs .tb.on::after{content:'';position:absolute;left:22%;right:22%;bottom:-1px;height:2px;border-radius:2px;background:var(--ac)}
+.rank{padding:6px 0}
+.rank .row{display:flex;align-items:center;gap:9px;padding:7px 16px;font-size:12.5px;transition:background .15s var(--ease)}
+.rank .row:hover{background:var(--surface-2)}
+.rank .no{width:19px;height:19px;flex:0 0 19px;border-radius:var(--r-xs);display:grid;place-items:center;font-size:10.5px;font-weight:800;background:var(--surface-2);color:var(--m)}
+.rank .row:nth-child(1) .no{background:linear-gradient(145deg,#f2c14e,var(--gold));color:#3a2a05}
+.rank .row:nth-child(2) .no{background:linear-gradient(145deg,#b8c2cc,var(--silver));color:#20262c}
+.rank .row:nth-child(3) .no{background:linear-gradient(145deg,#d69a66,var(--bronze));color:#2e1a08}
+.rank .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--t-2);font-weight:550}
+.rank .pts{color:var(--m-2);font-size:11.5px;font-variant-numeric:tabular-nums}
+.rank .pts b{color:var(--ac-h);font-weight:700}
+.event{padding:15px 16px;position:relative;overflow:hidden}
+.event::before{content:'';position:absolute;inset:0;background:radial-gradient(240px 120px at 90% 0%,rgba(232,116,140,.14),transparent 70%);pointer-events:none}
+.event .et{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:var(--t);margin-bottom:5px}
+.event .et .ic{color:var(--pink)}
+.event p{margin:0 0 10px;font-size:11.5px;color:var(--m);line-height:1.6}
+.event .pill-btn{width:100%;justify-content:center;height:32px}
+
+/* 页脚 */
+.foot{max-width:var(--max);margin:0 auto;padding:26px 20px 34px;text-align:center;color:var(--m-2);font-size:12px;border-top:1px solid var(--line-2)}
+
+/* 动效 */
+@keyframes rise{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+.post,.box,.nav,.banner{animation:rise .38s var(--ease) both}
+.post:nth-child(2){animation-delay:.03s}.post:nth-child(3){animation-delay:.06s}
+.post:nth-child(4){animation-delay:.09s}.post:nth-child(5){animation-delay:.12s}
+.post:nth-child(6){animation-delay:.15s}.post:nth-child(7){animation-delay:.18s}
+.post:nth-child(8){animation-delay:.21s}
+
+@media(max-width:1120px){.page{grid-template-columns:var(--nav-w) minmax(0,1fr)}.rail{display:none}}
+@media(max-width:880px){
+  .page{grid-template-columns:1fr;padding:0 12px}
+  .nav{position:static;flex-direction:row;overflow-x:auto;border:0;background:none;padding:8px 0;box-shadow:none}
+  .nav .grp,.nav .grp-row{display:none}
+  .nav a{white-space:nowrap;padding:6px 12px}
+  .nav a.on::before{display:none}
+  .search{display:none}
+  .banner{padding:22px 18px}
+}
+</style></head><body>
+
+<!-- 顶栏 -->
+<header class="bar"><div class="w">
+  <a class="logo" href="#"><span class="mask-av">&lt;/&gt;</span><span>技术分享站<small>TECH·SHARE</small></span></a>
+  <div class="search"><form onsubmit="return false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke-linecap="round"/></svg>
+    <input placeholder="搜索帖子、节点、标签…">
+    <button class="go">搜索</button>
+  </form></div>
+  <div class="bar-actions">
+    <button class="pill-btn lottery">🎯 每日签到</button>
+    <button class="icon-btn" id="th" title="切换明暗">◐</button>
+    <div class="me-av">W</div>
+  </div>
+</div></header>
+
+<!-- 三栏 -->
+<div class="page">
+  <!-- 左导航 -->
+  <aside class="nav">
+    <a class="on" href="#"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg></span>首页</a>
+    <a href="#"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 5.5h16M4 12h16M4 18.5h10"/></svg></span>全部文章</a>
+    <a href="#"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3.5 2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.8L6.6 20l1-6-4.3-4.2 6-.9z"/></svg></span>我的收藏</a>
+    <a href="#"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10" width="15" height="10" rx="2.4"/><path d="M8 10V7.6a4 4 0 0 1 8 0V10"/></svg></span>资源下载</a>
+    <a href="#"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4"/></svg></span>好友</a>
+    <div class="grp-row"><span class="grp">兴趣节点</span><a href="#">全部</a></div>
+    <a href="#"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.5V5a1.5 1.5 0 0 1 1.5-1.5h7.5L21 12l-8.5 8.5z"/><circle cx="8" cy="8" r="1.4"/></svg></span>教程</a>
+    <a href="#"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.5V5a1.5 1.5 0 0 1 1.5-1.5h7.5L21 12l-8.5 8.5z"/><circle cx="8" cy="8" r="1.4"/></svg></span>工具</a>
+    <a href="#"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.5V5a1.5 1.5 0 0 1 1.5-1.5h7.5L21 12l-8.5 8.5z"/><circle cx="8" cy="8" r="1.4"/></svg></span>前端</a>
+    <a href="#"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.5V5a1.5 1.5 0 0 1 1.5-1.5h7.5L21 12l-8.5 8.5z"/><circle cx="8" cy="8" r="1.4"/></svg></span>数据库</a>
+    <a href="#"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.5V5a1.5 1.5 0 0 1 1.5-1.5h7.5L21 12l-8.5 8.5z"/><circle cx="8" cy="8" r="1.4"/></svg></span>AI</a>
+    <a href="#"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.5V5a1.5 1.5 0 0 1 1.5-1.5h7.5L21 12l-8.5 8.5z"/><circle cx="8" cy="8" r="1.4"/></svg></span>小程序</a>
+  </aside>
+
+  <!-- 主区 -->
+  <div class="main">
+    <section class="banner">
+      <div class="kick">Tech · Share · Forum</div>
+      <h1>踩过的坑，整理成<em>能直接用的答案</em></h1>
+      <p>教程、工具与资源下载，持续更新。注册后可收藏、评论与下载附件。</p>
+      <button class="go">立即注册</button>
+    </section>
+
+    <div class="filters">
+      <button class="chip on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.4"/><path d="M12 7.6V12l3 1.8"/></svg>最新</button>
+      <button class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 5 13h6l-1 9 8-11h-6z"/></svg>热门</button>
+      <button class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3.5 2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.8L6.6 20l1-6-4.3-4.2 6-.9z"/></svg>精华</button>
+      <button class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M16 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20"/><circle cx="9.5" cy="7.5" r="3.5"/><path d="M17 11.5 19 14l4-4.5"/></svg>关注</button>
+    </div>
+
+    <div class="list-card">
+      <article class="post">
+        <div class="pav c1">C</div>
+        <div class="pbody">
+          <h3 class="pt">Cursor 自定义配置全流程教程<span class="badge best">精华</span></h3>
+          <div class="pmeta"><span class="node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3.5 12.5V5a1.5 1.5 0 0 1 1.5-1.5h7.5L21 12l-8.5 8.5z"/></svg>教程</span><span class="dot-sep">·</span><span class="tag">Docker</span><span class="dot-sep">·</span><span>3 小时前</span><span class="dot-sep">·</span><span>最新回复 球哥</span></div>
+        </div>
+        <div class="preply"><span class="rcount hot">26</span></div>
+      </article>
+      <article class="post">
+        <div class="pav c2">A</div>
+        <div class="pbody">
+          <h3 class="pt">说说 AI 生图 API 现在还有免费额度吗</h3>
+          <div class="pmeta"><span class="node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3.5 12.5V5a1.5 1.5 0 0 1 1.5-1.5h7.5L21 12l-8.5 8.5z"/></svg>AI</span><span class="dot-sep">·</span><span class="tag">LLNext</span><span class="dot-sep">·</span><span>47 分钟前</span></div>
+        </div>
+        <div class="preply"><span class="rcount">0</span></div>
+      </article>
+      <article class="post">
+        <div class="pav c3">T</div>
+        <div class="pbody">
+          <h3 class="pt">你们刚才访问有没有跳转到隔壁站</h3>
+          <div class="pmeta"><span class="node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3.5 12.5V5a1.5 1.5 0 0 1 1.5-1.5h7.5L21 12l-8.5 8.5z"/></svg>日常</span><span class="dot-sep">·</span><span class="tag">Tanoro</span><span class="dot-sep">·</span><span>1 小时前</span><span class="dot-sep">·</span><span>最新回复 群主是蒜强</span></div>
+        </div>
+        <div class="preply"><span class="rcount">4</span></div>
+      </article>
+      <article class="post">
+        <div class="pav c4">微</div>
+        <div class="pbody">
+          <h3 class="pt">怎么无痕恢复官方版</h3>
+          <div class="pmeta"><span class="node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3.5 12.5V5a1.5 1.5 0 0 1 1.5-1.5h7.5L21 12l-8.5 8.5z"/></svg>技术</span><span class="dot-sep">·</span><span class="tag">luckyqqqqq</span><span class="dot-sep">·</span><span>8 小时前</span><span class="dot-sep">·</span><span>最新回复 NIKO</span></div>
+        </div>
+        <div class="preply"><span class="rcount">1</span></div>
+      </article>
+      <article class="post">
+        <div class="pav c5">P</div>
+        <div class="pbody">
+          <h3 class="pt">最新 PostgreSQL 16 性能调优 py3.13 脚本<span class="badge best">精华</span></h3>
+          <div class="pmeta"><span class="node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3.5 12.5V5a1.5 1.5 0 0 1 1.5-1.5h7.5L21 12l-8.5 8.5z"/></svg>数据库</span><span class="dot-sep">·</span><span class="tag">降维</span><span class="dot-sep">·</span><span>昨天</span><span class="dot-sep">·</span><span>最新回复 TomYan</span></div>
+        </div>
+        <div class="preply"><span class="rcount">2</span></div>
+      </article>
+      <article class="post">
+        <div class="pav c2">无</div>
+        <div class="pbody">
+          <h3 class="pt">呜呜呜怎么我的论坛号又没了</h3>
+          <div class="pmeta"><span class="node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3.5 12.5V5a1.5 1.5 0 0 1 1.5-1.5h7.5L21 12l-8.5 8.5z"/></svg>日常</span><span class="dot-sep">·</span><span class="tag">xiwangly</span><span class="dot-sep">·</span><span>3 天前</span><span class="dot-sep">·</span><span>最新回复 freennjj</span></div>
+        </div>
+        <div class="preply"><span class="rcount">11</span></div>
+      </article>
+      <article class="post">
+        <div class="pav c1">B</div>
+        <div class="pbody">
+          <h3 class="pt">宝塔 Linux 面板安装教程 · 13.1.0 开心版<span class="badge closed">已关闭回复</span></h3>
+          <div class="pmeta"><span class="node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3.5 12.5V5a1.5 1.5 0 0 1 1.5-1.5h7.5L21 12l-8.5 8.5z"/></svg>技术</span><span class="dot-sep">·</span><span class="tag">ufo</span><span class="dot-sep">·</span><span>5 天前</span></div>
+        </div>
+        <div class="preply"><span class="rcount hot">96</span></div>
+      </article>
+    </div>
+  </div>
+
+  <!-- 右栏 -->
+  <aside class="rail">
+    <div class="box">
+      <div class="site">
+        <div class="head"><span class="mask-av">&lt;/&gt;</span><div><b>技术分享站</b><small>登录即可签到 · 查看积分与快捷发帖</small></div></div>
+        <p>技术分享站，暖系外壳、硬核内核。这里是程序员、运维、建站玩家与技术宅的交流据点。</p>
+        <div class="btns"><button class="btn btn-fill">登 录</button><button class="btn btn-line">注 册</button></div>
+      </div>
+    </div>
+    <div class="box">
+      <div class="tabs"><div class="tb on">阅读榜</div><div class="tb">收藏榜</div></div>
+      <div class="rank">
+        <div class="row"><span class="no">1</span><span class="nm">PostgreSQL 性能调优 12 条经验</span><span class="pts"><b>312</b> 阅读</span></div>
+        <div class="row"><span class="no">2</span><span class="nm">AI 生图 API 接入实战指南</span><span class="pts"><b>256</b> 阅读</span></div>
+        <div class="row"><span class="no">3</span><span class="nm">原生 CSS 做玻璃拟态的正确姿势</span><span class="pts"><b>198</b> 阅读</span></div>
+        <div class="row"><span class="no">4</span><span class="nm">微信小程序开发完整避坑清单</span><span class="pts"><b>167</b> 阅读</span></div>
+        <div class="row"><span class="no">5</span><span class="nm">Cursor 自定义配置全流程教程</span><span class="pts"><b>128</b> 阅读</span></div>
+        <div class="row"><span class="no">6</span><span class="nm">无限画布设计系统实战分享</span><span class="pts"><b>89</b> 阅读</span></div>
+        <div class="row"><span class="no">7</span><span class="nm">宝塔面板安全加固清单</span><span class="pts"><b>76</b> 阅读</span></div>
+        <div class="row"><span class="no">8</span><span class="nm">Nginx 反代常用配置片段</span><span class="pts"><b>54</b> 阅读</span></div>
+      </div>
+    </div>
+    <div class="box">
+      <div class="event">
+        <div class="et"><span class="ic">✦</span>每日幸运刮刮乐</div>
+        <p>每天登录刮一次，积分、徽章、随机资源券等你来拿。</p>
+        <button class="pill-btn lottery">去刮奖 · 10 积分/次</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<footer class="foot">技术分享站 · 内容由站长整理分享</footer>
+
+<script>
+const R=document.documentElement;
+R.dataset.theme=localStorage.t||'light';
+document.getElementById('th').onclick=()=>{
+  R.dataset.theme=R.dataset.theme==='dark'?'light':'dark';
+  localStorage.t=R.dataset.theme;
+};
+// 筛选胶囊本地切换
+document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{
+  document.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));
+  c.classList.add('on');
+});
+// 排行榜 TAB 本地切换
+document.querySelectorAll('.tabs .tb').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tabs .tb').forEach(x=>x.classList.remove('on'));
+  t.classList.add('on');
+});
+</script></body></html>
