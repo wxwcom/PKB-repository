@@ -856,7 +856,8 @@ body{min-height:100vh;display:flex;flex-direction:column}
 .link-card:hover{border-color:var(--ac);background:var(--ac-bg-2)}
 .link-card b{font-size:14px}
 .link-card small{color:var(--m);font-size:12px}
-.msg-item.pending{opacity:.72;border-left:2px solid var(--ac)}
+/* pending 审核态：弃 opacity:.72（正文对比度不达标），改粉左缘 + 淡粉底提示 */
+.msg-item.pending{background:var(--ac-bg-2);border-left:2px solid var(--ac)}
 .msg-reply{margin:8px 0 0 38px;padding:8px 12px;background:var(--ac-bg-2);border-left:2px solid var(--ac);border-radius:var(--r-xs);font-size:13px}
 .msg-reply b{color:var(--ac-h);margin-right:6px;font-size:12px}
 .btn-react{background:none;border:1px solid var(--line);border-radius:var(--r-pill);padding:3px 11px;font-size:12px;color:var(--m);cursor:pointer;transition:all .16s var(--ease)}
@@ -1215,15 +1216,7 @@ html{scroll-padding-top:calc(var(--bar-h) + 12px)}
 .u-act a{color:var(--ac-h)}
 /* ⑧ 主页留言板 */
 .u-msgs{margin:24px 0 0}
-.msg-form{display:flex;flex-direction:column;gap:8px;margin:12px 0 14px}
-.msg-form textarea{width:100%;resize:vertical;min-height:72px}
-.msg-i{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border:1px solid var(--line-2);border-radius:12px;margin:10px 0;background:var(--surface-2);transition:border-color .18s}
-.msg-i:hover{border-color:var(--line)}
-.msg-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:26px}
-.msg-hd .mchip{flex:0 0 auto}
-.msg-hd .muted{font-size:12px}
-.msg-del{margin-left:auto}
-.msg-i .msg-b{word-break:break-word;line-height:1.7;font-size:14px;color:var(--t-2)}
+/* 留言板视觉系统已整体升级至 V11 段（「暖纸便签墙」）：.msg-form/.msg-i/.msg-hd/.msg-b/.msg-del/.b-* */
 /* ② 公告弹窗（唯一可点击项=「我已了解」） */
 .n-mask{position:fixed;inset:0;z-index:200;background:rgba(20,14,10,.5);display:flex;align-items:center;justify-content:center;padding:20px}
 .n-card{width:min(440px,100%);max-height:72vh;overflow:auto;background:var(--surface);border:1px solid var(--line);
@@ -1306,6 +1299,109 @@ label.btn input[type=file]{position:absolute;width:1px;height:1px;padding:0;marg
 .us-bar input{flex:1 1 200px;min-width:160px}
 .us-bar select{flex:0 0 140px;width:140px}
 .us-bar .muted{flex:0 0 auto;font-size:12px}
+
+/* ════════════════════════════════════════════
+   V11 · 留言板视觉系统「暖纸便签墙」
+   依据试验稿 .workbuddy/ui-board-diag.html + ui-board2-ux-spec.md
+   概念：输入区=便签纸（顶部粉条+纸感层次）· 留言=墙上的纸条（左侧粉条色轨）· 空态=留白邀请
+   铁律：功能/接口/交互逻辑不变；不动全局 .btn{flex:1}；只用既有变量（不新增 hex）；
+        守住 :focus-visible / 880px 触控 44px / reduced-motion
+   ════════════════════════════════════════════ */
+
+/* ── V11-1 · 区标题：签名式 rose dot 光晕 + 计数徽章 ── */
+.b-dot{width:7px;height:7px;border-radius:50%;background:var(--ac);flex:0 0 7px;box-shadow:0 0 0 3px var(--ac-bg)}
+.u-msgs .u-sec-t{display:flex;align-items:center;gap:8px;margin:22px 0 12px;font-size:15px;font-weight:800;letter-spacing:-.2px;color:var(--t)}
+.b-count{display:inline-flex;align-items:center;height:21px;padding:0 10px;border-radius:var(--r-pill);background:var(--ac-bg);color:var(--ac-h);font-size:11.5px;font-weight:700}
+.u-head h1 .b-dot{width:9px;height:9px;flex:0 0 9px;display:inline-block;vertical-align:middle;margin-right:3px}
+
+/* ── V11-2 · 便签纸输入区（.msg-form / .mention-wrap.note-card） ── */
+.msg-form,.mention-wrap.note-card{
+  position:relative;background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--r-lg);box-shadow:var(--sh-1);overflow:hidden;
+  display:flex;flex-direction:column;gap:0;margin:0 0 18px;
+}
+.msg-form::before,.mention-wrap.note-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;z-index:1;
+  background:linear-gradient(90deg,var(--ac),var(--ac-h) 55%,transparent);opacity:.9;
+}
+.msg-form>textarea,.mention-wrap.note-card>textarea{
+  width:100%;border:0;background:transparent;outline:none;box-shadow:none;
+  padding:16px 16px 10px;font:inherit;font-size:14.5px;line-height:1.75;color:var(--t);
+  min-height:96px;resize:vertical;box-sizing:border-box;
+}
+.msg-form>textarea::placeholder,.mention-wrap.note-card>textarea::placeholder{color:var(--m-2);opacity:1}
+.msg-form>textarea:focus,.mention-wrap.note-card>textarea:focus{
+  border-color:transparent;background:transparent;box-shadow:none;
+}
+.msg-form .hp-btn-row,.mention-wrap.note-card .hp-btn-row{
+  margin:0;padding:10px 16px 14px;border-top:1px dashed var(--line-2);
+}
+.msg-form:focus-within,.mention-wrap.note-card:focus-within{
+  border-color:var(--ac);box-shadow:0 0 0 3px var(--ac-bg-2),var(--sh-1);
+}
+[data-theme=dark] .msg-form:focus-within,[data-theme=dark] .mention-wrap.note-card:focus-within{
+  box-shadow:0 0 0 3px var(--ac-bg),var(--sh-1);
+}
+
+/* ── V11-3 · 发布主键：渐变胶囊 + 纸飞机图标（scoped，.btn 语义保留） ── */
+.btn.nc-send{
+  display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 18px;flex:0 0 auto;
+  border:0;border-radius:var(--r-pill);
+  background:linear-gradient(135deg,var(--ac),var(--ac-h));color:var(--on-ac);
+  font-size:13px;font-weight:700;cursor:pointer;
+  box-shadow:0 4px 12px -4px var(--ac-bg);transition:transform .18s var(--ease),filter .18s;
+}
+.btn.nc-send:hover{transform:translateY(-1px);filter:brightness(1.05)}
+.btn.nc-send:active{transform:translateY(0);filter:brightness(.98)}
+.btn.nc-send svg{width:14px;height:14px;flex:0 0 auto}
+.hp-btn-row .muted{font-size:12px}
+
+/* ── V11-4 · 留言卡：左侧粉条色轨 + 纸感层次 + 错落入场 ── */
+.msg-i{position:relative;display:flex;flex-direction:column;gap:6px;
+  padding:13px 16px 13px 18px;border:1px solid var(--line-2);border-radius:var(--r);
+  margin:10px 0;background:var(--surface);box-shadow:var(--sh-1);
+  transition:border-color .18s,transform .18s var(--ease)}
+.msg-i::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:3px;
+  border-radius:0 3px 3px 0;background:linear-gradient(180deg,var(--ac),transparent);opacity:.55}
+.msg-i:hover{border-color:var(--line);transform:translateY(-1px)}
+.msg-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:26px}
+.msg-hd .mchip{flex:0 0 auto}
+.msg-hd .muted{font-size:12px}
+.msg-del{margin-left:auto}
+.msg-i .msg-b{word-break:break-word;font-size:14.5px;line-height:1.75;color:var(--t-2)}
+/* 入场动画已按试验稿对齐移除（both+延迟会在首帧把卡片藏进初始态）；悬停过渡保留 */
+
+/* ── V11-5 · 空状态：圆形图标 + 温度文案 ── */
+.b-empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:30px 16px 26px;text-align:center}
+.b-empty .be-ic{width:52px;height:52px;border-radius:50%;background:var(--ac-bg);color:var(--ac-h);display:grid;place-items:center}
+.b-empty .be-ic svg{width:26px;height:26px}
+.b-empty b{font-size:14px;font-weight:700;color:var(--t)}
+.b-empty small{color:var(--m);font-size:12.5px;line-height:1.7}
+
+/* ── V11-6 · 独立留言板页 #/board：列表项色轨与回复条对齐 ── */
+.cm.msg-item{position:relative;padding:12px 0 12px 18px}
+.cm.msg-item::before{content:'';position:absolute;left:0;top:12px;bottom:12px;width:3px;
+  border-radius:0 3px 3px 0;background:linear-gradient(180deg,var(--ac),transparent);opacity:.5}
+.cm.msg-item.pending::before{background:var(--ac);opacity:.85}
+.msg-reply{margin:8px 0 0 38px;padding:8px 12px;background:var(--ac-bg-2);
+  border-left:2px solid var(--ac);border-radius:0 var(--r-xs) var(--r-xs) 0;font-size:13px}
+.msg-reply b{color:var(--ac-h);margin-right:6px;font-size:12px}
+
+/* ── V11-7 · 响应式 + 可访问性 ── */
+@media(max-width:880px){
+  .msg-form>textarea,.mention-wrap.note-card>textarea{min-height:84px}
+  .btn.nc-send{min-height:44px;height:44px}
+  .msg-i{padding:12px 14px 12px 16px}
+}
+@media(max-width:480px){
+  .msg-hd{gap:6px}
+  .msg-del{margin-left:0}          /* 窄屏删除键换行左对齐 */
+}
+@media(prefers-reduced-motion:reduce){
+  .msg-i,#msg-list .msg-i{animation:none;transform:none;transition:none}
+  .btn.nc-send{transition:none}
+  .btn.nc-send:hover,.msg-i:hover{transform:none}
+}
 
 /* ── V10-3 · 编辑面板三级标题（修根因 C；结构选择器，<b> 语义保留） ── */
 .hp-edit>b:first-child{display:block;font-size:16px;font-weight:800;letter-spacing:-.2px;color:var(--t);margin:0 0 8px}

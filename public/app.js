@@ -404,9 +404,9 @@ async function userPage(name){
     const del=(me&&(me.id==m.uid||me.id==u.id||me.role!='user'))?`<button class="btn d sm msg-del" type="button" data-del="${m.id}">删除</button>`:'';
     return `<div class="msg-i"><div class="msg-hd"><span class="mchip"><a href="#/u/${esc(m.name)}">@${esc(m.name)}</a></span><small class="muted">${D(m.ts)}</small>${del}</div><div class="msg-b">${esc(m.body)}</div></div>`;
   };
-  const msgHtml=`<section class="u-msgs"><b class="u-sec-t">留言板 <small class="muted">${(d.msgs&&d.msgs.total)||0} 条</small></b>
-  ${u.allow_msg?(me?`<div class="msg-form"><textarea id="msg-b" rows="3" maxlength="1000" placeholder="说点什么…（≤1000 字）"></textarea><div class="hp-btn-row"><button class="btn p" type="button" id="msg-send">发布</button></div></div>`:'<p class="muted">登录后可留言。</p>'):'<p class="muted">主人已关闭主页留言。</p>'}
-  <div id="msg-list">${mlist.map(msgItem).join('')||'<p class="muted" style="margin:8px 0">还没有留言，来坐沙发。</p>'}</div></section>`;
+  const msgHtml=`<section class="u-msgs"><b class="u-sec-t"><span class="b-dot"></span>留言板 <span class="b-count">${(d.msgs&&d.msgs.total)||0} 条</span></b>
+  ${u.allow_msg?(me?`<div class="msg-form"><textarea id="msg-b" rows="3" maxlength="1000" placeholder="说点什么…（≤1000 字）"></textarea><div class="hp-btn-row"><button class="btn p nc-send" type="button" id="msg-send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>发布</button><span class="muted">友善交流，畅所欲言</span></div></div>`:'<p class="muted">登录后可留言。</p>'):'<p class="muted">主人已关闭主页留言。</p>'}
+  <div id="msg-list">${mlist.map(msgItem).join('')||`<div class="b-empty"><div class="be-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.1A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/></svg></div><b>还没有留言，来坐沙发</b><small>写下第一条留言，让这面墙热闹起来</small></div>`}</div></section>`;
   $('#app').innerHTML=`<aside class="side"><a href="#/">← 返回列表</a><a href="#/cols">专栏</a><a href="#/board">留言板</a></aside><div class="art"><main>${banner}
   <div class="u-hwrap${themeCls}"><div class="u-head"><div class="u-row">${av}<div><h1 style="margin:0">${esc(u.nickname||u.name)}${roleLabel}${own?' <button class="btn-line sm" id="hp-edit-btn">编辑主页</button>':''}</h1><p class="muted" style="margin:4px 0 0">${esc(u.sign||'这个人很懒，什么都没写')}</p><p class="muted" style="margin:2px 0 0;font-size:12px">@${esc(u.name)} · 加入于 ${D(u.ts)}</p></div></div></div>
   ${badgesHtml}${skillsHtml}${linksHtml}</div>
@@ -592,9 +592,9 @@ async function boardPage(page,append){
     return;
   }
   $('#app').innerHTML=`<aside class="side"><a href="#/">← 返回列表</a><a href="#/about">关于我</a><a href="#/cols">专栏</a></aside><div class="art"><main>
-   <div class="u-head"><h1>留言板</h1><p class="muted">想说的都可以写在这里，提交后经站长审核公开展示。</p></div>
-   ${me?`<div class="mention-wrap" style="margin-bottom:16px"><textarea id="mb" rows="3" maxlength="1000" placeholder="留言内容（支持 @提及，最多 5 人）"></textarea><div id="mdd"></div><div class="hp-btn-row"><button class="btn p" id="ms">发表留言</button><span class="muted">先审后发，通过后所有人可见</span></div></div>`:'<p style="margin-bottom:16px"><button class="btn p" onclick="login()">登录后留言</button></p>'}
-   <div class="list-card" id="msg-list">${(d.list||[]).map(oneMsg).join('')||'<p class="muted" style="padding:20px">还没有留言。</p>'}</div>
+   <div class="u-head"><h1><span class="b-dot"></span>留言板</h1><p class="muted">想说的都可以写在这里，提交后经站长审核公开展示。</p></div>
+   ${me?`<div class="mention-wrap note-card" style="margin-bottom:16px"><textarea id="mb" rows="3" maxlength="1000" placeholder="留言内容（支持 @提及，最多 5 人）"></textarea><div id="mdd"></div><div class="hp-btn-row"><button class="btn p nc-send" id="ms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>发表留言</button><span class="muted">先审后发，通过后所有人可见</span></div></div>`:'<p style="margin-bottom:16px"><button class="btn p" onclick="login()">登录后留言</button></p>'}
+   <div class="list-card" id="msg-list">${(d.list||[]).map(oneMsg).join('')||`<div class="b-empty"><div class="be-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.1A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/></svg></div><b>还没有留言</b><small>来写下第一条，让这面墙热闹起来</small></div>`}</div>
    ${moreHtml(d)}
   </main></div>`;
   $('#app').classList.remove('solo');

@@ -490,3 +490,23 @@ test('Q12 三改回归锁：专栏前台同步 / 成员搜索栏 / 留言板结�
   assert.ok(/msg-form[\s\S]{0,200}hp-btn-row[\s\S]{0,80}msg-send/.test(app), '留言发布键应包 .hp-btn-row');
   assert.ok(css.includes('.msg-hd') && css.includes('.msg-del') && css.includes('.us-bar'), 'app.css 应含 .msg-hd/.msg-del/.us-bar');
 });
+
+test('Q13 留言板「暖纸便签墙」回归锁：便签纸输入卡 / 发布主键 / 留言卡色轨 / 空状态 / board 对齐', () => {
+  const app = read('public/app.js');
+  const css = read('public/app.css');
+  // ① 区标题：rose dot + 计数徽章（不再是裸 <b>+small.muted）
+  assert.ok(app.includes('b-dot') && app.includes('b-count'), '区标题应含 rose dot 与计数徽章');
+  // ② 便签纸输入卡 + 渐变发布主键（msg-form 仍是 Q12 锁定的容器名）
+  assert.ok(css.includes('note-card') && css.includes('nc-send'), 'app.css 应含便签纸容器与渐变主键');
+  assert.ok(/msg-form::before|msg-form\s*,[^}]*::before/.test(css), '便签纸应有顶部粉条 ::before');
+  assert.ok(app.includes('nc-send') && app.includes('msg-send'), '发布键应带 nc-send 且保留 msg-send');
+  // ③ 留言卡：左侧粉条色轨 + 头行结构（msg-hd/msg-del 由 Q12 锁定）
+  assert.ok(/\.msg-i::before/.test(css), '留言卡应有左侧粉条 ::before');
+  assert.ok(css.includes('b-empty') && css.includes('be-ic'), '空状态应含 .b-empty/.be-ic');
+  // ④ 独立留言板页对齐 + pending 审核态不再用 opacity:.72（对比度）
+  assert.ok(css.includes('.cm.msg-item') && css.includes('msg-reply'), 'boardPage 列表项/回复条应有色轨样式');
+  assert.ok(!css.includes('msg-item.pending{opacity:.72'), 'pending 不应再用 opacity:.72（对比度不达标）');
+  // ⑤ 可访问性基线：reduced-motion + 触控 44px
+  assert.ok(/prefers-reduced-motion/.test(css), '应含 reduced-motion 保护');
+  assert.ok(/nc-send\{min-height:44px|\.btn\.nc-send\{[^}]*min-height:44px/.test(css), '发布键应有 44px 触控');
+});
