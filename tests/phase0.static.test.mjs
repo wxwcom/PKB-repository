@@ -510,3 +510,31 @@ test('Q13 留言板「暖纸便签墙」回归锁：便签纸输入卡 / 发布�
   assert.ok(/prefers-reduced-motion/.test(css), '应含 reduced-motion 保护');
   assert.ok(/nc-send\{min-height:44px|\.btn\.nc-send\{[^}]*min-height:44px/.test(css), '发布键应有 44px 触控');
 });
+
+test('Q14 头像上传 + 编辑面板便签纸回归锁：上传入口 / 即时生效语义 / 全站展示 / hp-note 文本域', () => {
+  const app = read('public/app.js');
+  const css = read('public/app.css');
+  // ① 头像上传入口：hpEdit 顶部区块（预览/上传/移除/状态），即时落库语义（禁「保存后生效」文案）
+  for (const id of ['hp-av-pv', 'hp-av-f', 'hp-av-rm', 'hp-av-st']) assert.ok(app.includes(id), `hpEdit 缺头像控件 ${id}`);
+  assert.ok(app.includes('hp-av-row') && app.includes('hp-av-meta'), '头像区块应为 预览+元信息列 双元结构');
+  assert.ok(app.includes('立即生效（无需点「保存」）') && app.includes('已更新 · 即时生效'), '头像文案应明示即时生效');
+  assert.ok(!/头像[\s\S]{0,200}保存后生效/.test(app), '头像区块文案不得出现「保存后生效」（与横幅语义分叉）');
+  // ② 四态反馈 + 2MB 预检 + 确认删除
+  assert.ok(app.includes("hp-av-st busy") && app.includes("hp-av-st ok") && app.includes("hp-av-st err"), '头像状态应有 busy/ok/err 四态色阶');
+  assert.ok(app.includes('2*1024*1024') && app.includes('头像需小于 2MB'), '应有前端 ≤2MB 预检');
+  assert.ok(/confirm\('移除当前头像/.test(app), '移除头像应 confirm');
+  // ③ 全站展示补齐：meAv 小组件 + 顶栏/右栏两处调用 + 局部刷新含右栏
+  assert.ok(app.includes('const meAv=') && app.includes("meAv('me-av sm')") && app.includes('meAv()'), '应有 meAv 小组件并覆盖顶栏+右栏');
+  assert.ok(app.includes('.me-row .me-av'), 'refreshAv 应同步右栏 chip');
+  assert.ok(css.includes('img.me-av') && css.includes('object-fit:cover'), 'img.me-av 应裁切圆');
+  // ④ 编辑面板便签纸文本域（与留言板 .msg-form 同语言）+ 单行纸感瘦身条（显式类隔离链接行）
+  assert.ok(app.includes('hp-note') && /class="hp-note hp-n-tall"><textarea id="hp-bio"/.test(app) && /class="hp-note"><textarea id="hp-notice"/.test(app), 'hp-bio（hp-n-tall）/hp-notice 应包 hp-note 便签纸容器');
+  assert.ok(app.includes('input.hp-slip') || (app.match(/class="hp-slip"/g)||[]).length>=5, '5 个单行输入应带 hp-slip 类');
+  assert.ok(css.includes('.hp-edit .hp-note::before') && css.includes('.hp-note:focus-within'), '便签纸应有顶部粉条与 focus-within 光晕');
+  assert.ok(css.includes('input.hp-slip') && css.includes('background-size:100% 2px') && css.includes('background-clip:padding-box'), 'hp-slip 应有 2px 粉条（padding-box 防边框遮挡）');
+  assert.ok(css.includes('hp-n-tall'), 'bio 应有 hp-n-tall 分档 min-height');
+  // ⑤ 可访问性基线：aria-live 状态播报 + reduced-motion + 暗色边框代阴影
+  assert.ok(app.includes('aria-live="polite"'), '状态行应 aria-live 播报');
+  assert.ok(/prefers-reduced-motion/.test(css), '应含 reduced-motion 保护');
+  assert.ok(/\[data-theme=dark\] \.hp-av-pv\{box-shadow:none/.test(css), '暗色预览应以边框代阴影');
+});

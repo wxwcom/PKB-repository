@@ -1421,5 +1421,90 @@ label.btn input[type=file]{position:absolute;width:1px;height:1px;padding:0;marg
   .hp-gi{width:72px;height:72px}                  /* 窄屏回落 72 节省横向 */
 }
 
+/* ════════════════════════════════════════════
+   V12 · 头像上传区块 + 编辑面板便签纸文本域
+   依据：.workbuddy/ui-avatar-spec.md / ui-editform-spec.md（UI 视觉/体验/前端工程协作产出）
+   对齐 V11 便签纸语言（.msg-form 顶部粉渐变条 + 纸容器 + focus-within 光晕）；
+   铁律：不动全局 .btn{flex:1}；只用既有 CSS 变量；间距 4/8/12/16/24/32；
+        不破坏 :focus-visible / 880px 触控 44px / reduced-motion / V10 表单基线语义
+   ════════════════════════════════════════════ */
+
+/* ── V12-av-1 · 上传区块：圆预览 88 + 元信息列（hpEdit 顶部） ── */
+.hp-av-row{display:flex;align-items:center;gap:16px;padding:4px 0 8px}
+.hp-av-pv{width:88px;height:88px;flex:0 0 88px;border-radius:50%;overflow:hidden;
+  background:var(--ac-bg);border:1px solid var(--line);box-shadow:var(--sh-1);
+  display:grid;place-items:center;transition:opacity .18s var(--ease)}
+.hp-av-pv img{width:100%;height:100%;object-fit:cover;display:block}
+.hp-av-pv span{font-size:30px;font-weight:800;color:var(--ac-h);background:var(--ac-bg)}
+.hp-av-pv.busy{opacity:.55}                          /* 上传中弱化预览，失败即恢复 */
+.hp-av-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.hp-av-meta>b{font-size:13.5px;font-weight:700;color:var(--t)}
+.hp-av-meta .muted{font-size:12px;line-height:1.6;margin:0}
+.hp-av-meta .hp-btn-row{margin:2px 0 0}
+
+/* ── V12-av-2 · 状态文字四态色阶（aria-live 载体；rose-dot 签名点缀） ── */
+.hp-av-st{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--m)}
+.hp-av-st::before{content:'';width:7px;height:7px;border-radius:50%;flex:0 0 7px;
+  background:var(--ac);box-shadow:0 0 0 3px var(--ac-bg)}   /* 与 .b-dot 同语言 */
+.hp-av-st.busy{color:var(--m)}
+.hp-av-st.ok{color:var(--ac-h)}
+.hp-av-st.err{color:var(--danger)}
+
+/* ── V12-av-3 · 顶栏/右栏头像图补齐（img 复用 .me-av 尺寸令牌，仅补裁切） ── */
+img.me-av{object-fit:cover;overflow:hidden;background:var(--ac-bg)}
+  /* 尺寸不改：.me-av.sm 22px（顶栏）/ .me-row .me-av 34px（右栏）；首字母回退 span 原样 */
+
+/* ── V12-2 · 便签纸文本域（hp-bio/hp-notice：与 .msg-form 同语言，.hp-edit 域隔离） ── */
+/* 嵌套微调：底色用 surface-2 纸层（纯 surface 与 .card 同色会失层次）；其余值与 V11-2 对齐 */
+.hp-edit .hp-note{position:relative;background:var(--surface-2);border:1px solid var(--line);
+  border-radius:var(--r-lg);box-shadow:var(--sh-1);overflow:hidden;
+  display:flex;flex-direction:column;gap:0;margin:0}
+.hp-edit .hp-note::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;z-index:1;
+  background:linear-gradient(90deg,var(--ac),var(--ac-h) 55%,transparent);opacity:.9}
+.hp-edit .hp-note>textarea{width:100%;border:0;background:transparent;outline:none;box-shadow:none;
+  padding:16px;font:inherit;font-size:14.5px;line-height:1.75;color:var(--t);
+  min-height:96px;resize:vertical;box-sizing:border-box}   /* notice 3 行档，与 .msg-form 同值 */
+.hp-edit .hp-note.hp-n-tall>textarea{min-height:148px}       /* #hp-bio 5 行档 */
+.hp-edit .hp-note>textarea:focus{border-color:transparent;background:transparent;box-shadow:none}
+.hp-edit .hp-note:focus-within{border-color:var(--ac);box-shadow:0 0 0 3px var(--ac-bg-2),var(--sh-1)}
+[data-theme=dark] .hp-edit .hp-note:focus-within{box-shadow:0 0 0 3px var(--ac-bg),var(--sh-1)}
+
+/* ── V12-3 · 单行输入纸感瘦身条（hp-nick/hp-sign/hp-skills/hp-share-*：显式 .hp-slip 类隔离链接行/checkbox） ── */
+.hp-edit input.hp-slip{
+  background-color:var(--surface-2);                          /* 与便签同纸层 */
+  background-image:linear-gradient(90deg,var(--ac),var(--ac-h) 55%,transparent);
+  background-repeat:no-repeat;background-size:100% 2px;      /* 2px 粉条回声（便签 3px） */
+  background-position:top left;
+  background-origin:padding-box;background-clip:padding-box; /* 避免 1px 边框盖住粉条 */
+  border:1px solid var(--line);border-radius:var(--r);       /* r-sm 8 → r 12：向便签 r-lg 靠拢 */
+  height:38px;padding:0 12px;                                /* V10 38px/12px 语义保持 */
+}
+.hp-edit input.hp-slip:focus{
+  border-color:var(--ac);
+  box-shadow:0 0 0 3px var(--ac-bg-2),var(--sh-1);           /* 与便签 focus-within 同款光晕 */
+}
+[data-theme=dark] .hp-edit input.hp-slip:focus{box-shadow:0 0 0 3px var(--ac-bg),var(--sh-1)}
+
+/* ── V12-av-4 · 双主题：暗色边框代阴影 + focus 提亮 ── */
+[data-theme=dark] .hp-av-pv{box-shadow:none;border-color:var(--line)}
+[data-theme=dark] label.btn:focus-within{outline-color:var(--ac-h)}
+
+/* ── V12-av-5 · 响应式 + reduced-motion ── */
+@media(max-width:880px){
+  .hp-av-pv{width:72px;height:72px;flex:0 0 72px}
+  .hp-av-pv span{font-size:24px}
+  .hp-edit input.hp-slip{height:44px}                       /* 触控 44px */
+  .hp-edit .hp-note>textarea{min-height:84px}               /* board :1392 同步降档 */
+  .hp-edit .hp-note.hp-n-tall>textarea{min-height:120px}    /* bio 窄屏约 4 行可视 */
+}
+@media(max-width:480px){
+  .hp-av-row{flex-direction:column;align-items:flex-start;gap:12px}
+  .hp-av-st{flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){
+  .hp-note,.hp-av-pv{transition:none}
+  .hp-edit input.hp-slip,.hp-edit .hp-note{transition:none}
+}
+
 /* ═══ E4 · 按下反馈提速（必须置于样式表最末才能同特异性胜出） ═══ */
 button:active,a:active{transition-duration:.06s}

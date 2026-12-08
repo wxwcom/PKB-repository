@@ -28,6 +28,8 @@ const loadNotify=async()=>{try{
   const un=await api('notify/unread');const b=document.getElementById('nbadge');
   if(b){b.style.display=un.n?'grid':'none';b.textContent=un.n>99?'99+':un.n}
 }catch(e){}};
+// 登录用户头像芯片（顶栏/右栏）：有图显图，无图回退首字母（与 .me-av 渐变字块同语言）
+const meAv=(cls='me-av')=>me&&me.avatar?`<img class="${cls}" src="${esc(me.avatar)}" alt="">`:`<span class="${cls}">${esc((me.nickname||me.name||'?')[0].toUpperCase())}</span>`;
 const openNotify=async()=>{
   let panel=document.getElementById('npanel');
   if(panel){panel.remove();return}
@@ -84,7 +86,7 @@ const authorChip=(p,cls)=>{
   return `<span class="author-chip ${cls||''}">${av}<a href="#/u/${encodeURIComponent(p.author||'admin')}" style="color:inherit;text-decoration:none">${esc(name)}</a></span>`;
 };
 async function init(){try{await loadSite()}catch(e){console.warn('site load fail',e)}try{me=(await api('me')).user}catch(e){me=null}
- if(me)loadNotify();$('#ua').innerHTML=me?`<span class="ua-chip"><span class="me-av sm">${esc((me.nickname||me.name||'?')[0].toUpperCase())}</span><b>${esc(me.nickname||me.name)}</b></span> ${me.role!='user'?'<a class="ua-link" href="/admin">后台</a> ':''}<a class="ua-link" href="#/u/${encodeURIComponent(me.name)}">我的主页</a> <a class="ua-link" href="#" id="lo">退出</a>`:'<button class="btn p" onclick="login()">登录 / 注册</button>';if(me)$('#lo').onclick=async e=>{e.preventDefault();await api('logout','POST');await init();route()}}
+ if(me)loadNotify();$('#ua').innerHTML=me?`<span class="ua-chip">${meAv('me-av sm')}<b>${esc(me.nickname||me.name)}</b></span> ${me.role!='user'?'<a class="ua-link" href="/admin">后台</a> ':''}<a class="ua-link" href="#/u/${encodeURIComponent(me.name)}">我的主页</a> <a class="ua-link" href="#" id="lo">退出</a>`:'<button class="btn p" onclick="login()">登录 / 注册</button>';if(me)$('#lo').onclick=async e=>{e.preventDefault();await api('logout','POST');await init();route()}}
 function showQr(k){const url=SITE[k];if(!url)return;const m=document.createElement('div');m.className='mask';m.onclick=e=>{if(e.target==m)m.remove()};
  m.innerHTML=`<div class="auth qr-modal"><button class="x" aria-label="关闭" onclick="this.closest('.mask').remove()">✕</button><div class="badge">${k=='wxpay'?'💬':'🅰️'}</div><h2>${k=='wxpay'?'微信赞助':'支付宝赞助'}</h2><p class="sub">扫码请站长喝杯奶茶 · 站点完全免费</p><img class="qr-img" src="${url}" alt="收款码"></div>`;
  document.body.append(m)}
@@ -159,7 +161,7 @@ async function home(tag,q,fav,hot){ALL=ALL||await api('posts');COLS=COLS||await 
   <div class="box beam hover-lift"><div class="site">
    <div class="head"><span class="mask-av" id="rail-logo">&lt;/&gt;</span><div><b id="rail-name">${esc(SITE.name||'技术分享站')}</b><small>登录可收藏、评论与下载附件</small></div></div>
    <p>${SITE.desc?esc(SITE.desc):'暖系外壳、硬核内核。这里是程序员、运维、建站玩家与技术宅的交流据点。'}</p>
-   <div class="btns">${me?`<div class="me-row"><span class="me-av">${esc((me.nickname||me.name||'?')[0].toUpperCase())}</span><div class="me-info"><b>${esc(me.nickname||me.name)}</b><small>${me.role=='admin'?'站长 · 欢迎回来':'成员 · 欢迎回来'}</small></div>${me.role!='user'?'<a class="btn-line sm" href="/admin">进后台</a>':''}</div>`:'<button class="btn-fill" onclick="login()">登 录</button><button class="btn-line" onclick="login(\'up\')">注 册</button>'}</div>
+   <div class="btns">${me?`<div class="me-row">${meAv()}<div class="me-info"><b>${esc(me.nickname||me.name)}</b><small>${me.role=='admin'?'站长 · 欢迎回来':'成员 · 欢迎回来'}</small></div>${me.role!='user'?'<a class="btn-line sm" href="/admin">进后台</a>':''}</div>`:'<button class="btn-fill" onclick="login()">登 录</button><button class="btn-line" onclick="login(\'up\')">注 册</button>'}</div>
   </div></div>
   ${top.length?`<div class="box"><div class="box-h"><span class="dot"></span>热门排行</div><div class="rank">${top.map((x,i)=>`<div class="row" data-id="${x.id}" style="cursor:pointer" tabindex="0"><span class="no">${i+1}</span><span class="nm">${esc(x.title)}</span><span class="pts"><b>${x.views}</b> 阅读</span></div>`).join('')}</div></div>`:''}
   <div class="box"><div class="box-h"><span class="dot"></span>标签</div><div class="box-b" style="display:flex;flex-wrap:wrap;gap:6px">${tags.map(t=>`<span class="tag" data-t="${esc(t)}" tabindex="0">${esc(t)}</span>`).join('')||'<span class="muted">暂无标签</span>'}</div></div>
@@ -455,20 +457,23 @@ async function hpEdit(u,name){
   const THS=[['rose','梅粉','#e56a8f'],['indigo','靛青','#5b6ee1'],['jade','松绿','#2e9e7c'],['amber','琥珀','#c98a2b'],['violet','紫罗兰','#9b5fc0']];
   const swBtns=THS.map(([k,l,c])=>`<button type="button" class="hp-sw${hpTheme==k?' on':''}" data-th="${k}" style="--sw:${c}">${l}</button>`).join('');
   box.innerHTML=`<div class="card hp-edit"><b>编辑我的主页</b>
-  <p><input id="hp-nick" placeholder="昵称（≤32 字）" value="${esc(u.nickname||'')}"></p>
-  <p><input id="hp-sign" placeholder="签名（≤200 字）" value="${esc(u.sign||'')}"></p>
-  <p><textarea id="hp-bio" rows="5" maxlength="5000" placeholder="个人简介（支持 Markdown，≤5000 字）">${esc(u.bio||'')}</textarea></p>
-  <p><input id="hp-skills" placeholder="兴趣 / 技能标签，用逗号分隔（最多 15 个）" value="${esc(u.skills||'')}"></p>
+  <div class="hp-av-row"><div class="hp-av-pv" id="hp-av-pv">${u.avatar?`<img src="${esc(u.avatar)}" alt="我的头像">`:`<span>${esc((u.nickname||u.name||'?')[0].toUpperCase())}</span>`}</div>
+   <div class="hp-av-meta"><b>我的头像</b><p class="muted">≤2MB 图片（png/jpg/gif/webp），上传后立即生效（无需点「保存」）</p>
+   <div class="hp-btn-row"><label class="btn">上传头像<input id="hp-av-f" type="file" accept=".png,.jpg,.jpeg,.gif,.webp"></label><button class="btn d" type="button" id="hp-av-rm"${u.avatar?'':' disabled'}>移除头像</button><span class="hp-av-st" id="hp-av-st" aria-live="polite">${u.avatar?'已设置 · 即时生效':'未设置 · 显示首字母'}</span></div></div></div>
+  <p><input id="hp-nick" class="hp-slip" placeholder="昵称（≤32 字）" value="${esc(u.nickname||'')}"></p>
+  <p><input id="hp-sign" class="hp-slip" placeholder="签名（≤200 字）" value="${esc(u.sign||'')}"></p>
+  <div class="hp-note hp-n-tall"><textarea id="hp-bio" rows="5" maxlength="5000" placeholder="个人简介（支持 Markdown，≤5000 字）">${esc(u.bio||'')}</textarea></div>
+  <p><input id="hp-skills" class="hp-slip" placeholder="兴趣 / 技能标签，用逗号分隔（最多 15 个）" value="${esc(u.skills||'')}"></p>
   <div class="hp-sec"><b>封面横幅</b><p class="muted" style="font-size:12px;margin:4px 0">建议宽幅图片，≤2MB；上传后随「保存」生效</p><div class="hp-btn-row"><label class="btn">上传横幅<input id="hp-banner-f" type="file" accept=".png,.jpg,.jpeg,.gif,.webp"></label><button class="btn d" type="button" id="hp-banner-rm">移除横幅</button><span class="muted" id="hp-banner-st">${hpBanner?'已设置':'未设置'}</span></div></div>
   <div class="hp-sec"><b>自定义链接（最多 10 条）</b><div id="hp-links">${lkRows(links)}</div><div class="hp-btn-row"><button class="btn" type="button" id="hp-link-add">+ 加一条</button></div></div>
   <div class="hp-sec"><b>精选代表作（最多 5 篇）</b><div id="hp-feat">${featRows}</div></div>
   <div class="hp-sec"><b>主页公告弹窗</b><p class="muted" style="font-size:12px;margin:4px 0">访客打开主页时弹窗展示，点「我已了解」关闭；内容修改后会重新弹出</p>
-   <p><textarea id="hp-notice" rows="3" maxlength="1000" placeholder="公告内容（支持 Markdown，≤1000 字）">${esc(u.notice||'')}</textarea></p>
+   <div class="hp-note"><textarea id="hp-notice" rows="3" maxlength="1000" placeholder="公告内容（支持 Markdown，≤1000 字）">${esc(u.notice||'')}</textarea></div>
    <div class="hp-btn-row"><button class="btn" type="button" id="hp-notice-pv">预览弹窗</button></div></div>
   <div class="hp-sec"><b>主页主题色（仅作用于头部）</b><p class="hp-sw-row" id="hp-themes">${swBtns}</p></div>
   <div class="hp-sec"><b>分享卡片文案</b><p class="muted" style="font-size:12px;margin:4px 0">分享主页链接时的标题/描述（留空回退昵称/签名）</p>
-   <p><input id="hp-share-t" maxlength="100" placeholder="分享标题（≤100 字）" value="${esc(u.share_title||'')}"></p>
-   <p><input id="hp-share-d" maxlength="200" placeholder="分享描述（≤200 字）" value="${esc(u.share_desc||'')}"></p></div>
+   <p><input id="hp-share-t" class="hp-slip" maxlength="100" placeholder="分享标题（≤100 字）" value="${esc(u.share_title||'')}"></p>
+   <p><input id="hp-share-d" class="hp-slip" maxlength="200" placeholder="分享描述（≤200 字）" value="${esc(u.share_desc||'')}"></p></div>
   <div class="hp-sec"><b>相册（最多 9 张）</b><p class="hp-gal-edit" id="hp-gal"></p>
    <div class="hp-btn-row"><label class="btn">上传图片<input id="hp-gal-f" type="file" accept=".png,.jpg,.jpeg,.gif,.webp"></label></div></div>
   <div class="hp-sec"><label class="hp-tog"><input type="checkbox" id="hp-act" ${u.show_activity?'checked':''}> 公开最近动态（发文/评论时间线）</label>
@@ -520,6 +525,46 @@ async function hpEdit(u,name){
     }catch(x){toast(x)}
   };
   $('#hp-banner-rm').onclick=()=>{hpBanner='';$('#hp-banner-st').textContent='未设置（保存后生效）'};
+  // 头像：后端即时落库（POST/DELETE /api/me/avatar），上传/移除后同步刷新预览 + 顶栏/右栏芯片 + 主页大头像
+  const refreshAv=()=>{
+    const pv=$('#hp-av-pv');if(pv)pv.innerHTML=me&&me.avatar?`<img src="${esc(me.avatar)}" alt="我的头像">`:`<span>${esc((u.nickname||u.name||'?')[0].toUpperCase())}</span>`;
+    const chip=document.querySelector('.ua-chip .me-av');if(chip)chip.outerHTML=meAv('me-av sm');
+    const railAv=document.querySelector('.me-row .me-av');if(railAv)railAv.outerHTML=meAv();
+    const big=document.querySelector('.u-head .u-av');
+    if(big)big.outerHTML=me&&me.avatar?`<img class="u-av" src="${esc(me.avatar)}" alt="">`:`<div class="u-av blk">${esc((u.nickname||u.name||'?')[0].toUpperCase())}</div>`;
+    const st=$('#hp-av-st');if(st){st.className='hp-av-st';st.textContent=me&&me.avatar?'已设置 · 即时生效':'未设置 · 显示首字母'}
+    const rm=$('#hp-av-rm');if(rm)rm.disabled=!(me&&me.avatar);
+  };
+  $('#hp-av-f').onchange=async e=>{
+    const f=e.target.files[0];if(!f)return;e.target.value='';
+    if(f.size>2*1024*1024)return toast('头像需小于 2MB');   // 前端预检，与后端 413 同文案
+    const pv=$('#hp-av-pv'),st=$('#hp-av-st');
+    if(st){st.className='hp-av-st busy';st.textContent='上传中…'}
+    if(pv)pv.classList.add('busy');
+    try{
+      const r=await fetch('/api/me/avatar?name='+encodeURIComponent(f.name),{method:'POST',body:f});
+      const dd=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(dd.err||'上传失败');
+      me=me||{};me.avatar=dd.url;u.avatar=dd.url;
+      refreshAv();
+      const st2=$('#hp-av-st');if(st2){st2.className='hp-av-st ok';st2.textContent='已更新 · 即时生效'}
+      toast('头像已更新');
+    }catch(x){
+      const st3=$('#hp-av-st');if(st3){st3.className='hp-av-st err';st3.textContent='上传失败：'+(x.message||'未知错误')}
+      toast(x);
+    }finally{const pv2=$('#hp-av-pv');if(pv2)pv2.classList.remove('busy')}
+  };
+  $('#hp-av-rm').onclick=async()=>{
+    if(!(me&&me.avatar))return;
+    if(!confirm('移除当前头像？移除后恢复为首字母样式。'))return;
+    try{
+      await api('me/avatar','DELETE');
+      me.avatar='';u.avatar='';
+      refreshAv();
+      const st=$('#hp-av-st');if(st){st.className='hp-av-st';st.textContent='已移除 · 显示首字母'}
+      toast('头像已移除');
+    }catch(x){toast(x)}
+  };
   $('#hp-cancel').onclick=()=>{box.innerHTML=''};
   $('#hp-save').onclick=async()=>{
     try{
