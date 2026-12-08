@@ -538,3 +538,17 @@ test('Q14 头像上传 + 编辑面板便签纸回归锁：上传入口 / 即时�
   assert.ok(/prefers-reduced-motion/.test(css), '应含 reduced-motion 保护');
   assert.ok(/\[data-theme=dark\] \.hp-av-pv\{box-shadow:none/.test(css), '暗色预览应以边框代阴影');
 });
+
+test('Q15 退出登录状态同步回归锁：空状态条件渲染 / 登出路由同步 / 异常兜底刷新', () => {
+  const app = read('public/app.js');
+  // ① 留言空状态的写留言引导按登录态分支（登录=写下第一条 / 未登录=登录后即可留言）；
+  //    allow_msg=0 时不渲染 CTA 行——三态互斥，禁止再出现无条件「写下第一条留言」
+  assert.ok(app.includes("me?'写下第一条留言，让这面墙热闹起来':'登录后即可留言，让这面墙热闹起来'"), '空状态 CTA 应按登录态分支文案');
+  assert.ok(/allow_msg\?`<small>\$\{me\?/.test(app), '空状态 CTA 应受 allow_msg 门控');
+  assert.ok(!/<small>写下第一条留言，让这面墙热闹起来<\/small>`/.test(app), '不得存在无条件写留言 CTA（Q15 状态同步）');
+  // ② 登出路由同步：登出成功后若停留在自己的 #/u/ 主页则跳回首页（hash 未变才显式 route）
+  assert.ok(/const mine=me\.name/.test(app), '登出前应记录本人用户名（init 后 me=null）');
+  assert.ok(/if\(!me&&location\.hash\.startsWith\('#\/u\/'\+encodeURIComponent\(mine\)\)\)location\.hash='#\/';else route\(\)/.test(app), '登出后应在自己主页跳回首页，否则原地重渲染');
+  // ③ 登出 API 异常兜底：try/catch 包裹，任何结果下都执行 init()+route() 刷新 UI
+  assert.ok(/try\{await api\('logout','POST'\)\}catch\(x\)\{toast\(x\)\}await init\(\)/.test(app), '登出调用应 try/catch 且无论如何都刷新登录态');
+});
