@@ -46,6 +46,13 @@ upload.post('/me/avatar',require('../middlewares/auth').auth,async(req,res)=>{
   rmUpload(req.u.avatar); // P2-6：旧头像走包含性校验删除
   await users.setAvatar(url,req.u.id);
   res.json({ok:1,url})});
+// 主页横幅上传（≤2MB 图片，与头像同口径；json 之前）——只存文件回 URL，落库由 /api/me/homepage 保存时统一写入
+upload.post('/me/banner',require('../middlewares/auth').auth,async(req,res)=>{
+  const n=+req.headers['content-length']||0;if(!n||n>2*2**20)return bad(res,'横幅需小于 2MB',413);
+  const nm=str(req.query.name||'banner.png'),ext=(nm.match(/\.(png|jpe?g|gif|webp)$/i)||['.png'])[0].toLowerCase();
+  const fn='bn_'+crypto.randomBytes(4).toString('hex')+ext,fp=path.join(UP,fn);
+  try{await pipeline(req,fs.createWriteStream(fp))}catch(e){fs.rm(fp,()=>{});throw e}
+  res.json({ok:1,url:'/uploads/'+encodeURIComponent(fn)})});
 
 // ---- 其余后台接口 ----
 const router=express.Router();

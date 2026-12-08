@@ -425,6 +425,7 @@ test('T6 邮件偏好：默认 email_notify=0，POST 可开关', {skip: S}, asyn
 
 // ============ T11：改密清其他会话（保留当前） ============
 test('T11 POST /me/password：旧密码校验 + 清其他会话 + 当前会话保留', {skip: S}, async () => {
+  await db.execute("DELETE FROM throttle WHERE k LIKE 'mepw:%'"); // lim(10/时) 跨轮累积误伤（reg:/rt:/meem: 同类先例），本用例连调 3 次该接口
   const u = await mkUser('qa_pw');
   // 第二个会话
   const lg2 = await api('login', {method: 'POST', body: {name: u.name, pw: u.pw}});

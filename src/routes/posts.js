@@ -154,7 +154,7 @@ const toggleReact=kind=>async(req,res)=>{
 r.post('/comments/:id/like',auth,guard,lim(60,60,'react'),toggleReact('like'));
 r.post('/comments/:id/thanks',auth,guard,lim(60,60,'react'),toggleReact('thanks'));
 // ---- 专栏 ----
-r.get('/columns',async(req,res)=>res.json(await columns.listAll()));
+r.get('/columns',async(req,res)=>res.json(await columns.listWithCounts()));
 r.get('/columns/:id/posts',async(req,res)=>{
   const id=+req.params.id,col=await columns.getById(id);
   if(!col)return bad(res,'专栏不存在',404);

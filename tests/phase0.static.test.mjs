@@ -375,7 +375,7 @@ test('T4-c API 路由契约齐全（45 条既有契约不回归 + T5/T6/T11 增�
     'GET /columns', 'GET /columns/:id/posts', 'GET /feed.xml',
     'GET /me/prefs', 'POST /me/prefs',
     'POST /me/password', 'POST /me/email', 'POST /me/profile',
-    'POST /me/avatar', 'DELETE /me/avatar',
+    'POST /me/homepage', 'POST /me/avatar', 'POST /me/banner', 'DELETE /me/avatar',
     'GET /u/:name', 'GET /users/mention',
     'GET /admin/columns', 'POST /admin/columns', 'DELETE /admin/columns/:id',
     'GET /about', 'GET /links', 'GET /sitemap.xml', 'GET /p/:id',
@@ -414,4 +414,28 @@ test('T4-d 分层文件齐全（config/lib/db/repos/middlewares/services/routes�
   for (const f of must) assert.ok(fs.existsSync(path.join(ROOT, f)), `缺少分层文件 ${f}`);
   assert.ok(!fs.existsSync(path.join(ROOT, 'middlewares')), '根级旧 middlewares/ 应已迁走');
   assert.ok(!fs.existsSync(path.join(ROOT, 'services')), '根级旧 services/ 应已迁走');
+});
+
+test('Q10-a 改造回归锁：主页自定义列 / .env 密码覆盖 / 后台拦截 / 专栏下拉（①②③④）', () => {
+  // ② schema 与迁移含我的主页 4 列
+  const schema = read('src/db/schema.sql');
+  for (const c of ['bio', 'banner', 'links', 'skills']) {
+    assert.ok(new RegExp(`\\b${c}\\b`).test(schema), `schema.sql users 表应含 ${c} 列`);
+  }
+  assert.ok(fs.existsSync(path.join(ROOT, 'scripts/migrations/2.2.sql')), '应有 2.2.sql 迁移');
+  // ① .env 启动覆盖密码（更新/找回通道）
+  const init = read('src/db/init.js');
+  assert.ok(init.includes('ADMIN_PASSWORD') && init.includes('findFirstAdmin'), 'init.js 应含 ADMIN_PASSWORD 启动覆盖逻辑');
+  // ③ 后台双层拦截：服务端 302 + 前端角色判断
+  const srv = read('server.js');
+  assert.ok(/isStaff/.test(srv) && /redirect\(302/.test(srv), 'server.js 应含 /admin 服务端拦截');
+  const app = read('public/app.js');
+  assert.ok(app.includes(`me.role!='user'?'<a class="btn-line sm" href="/admin">进后台`), 'app.js 进后台按钮应按角色隐藏');
+  // ④ 后台编辑器专栏下拉 + 前台专栏列表页
+  const adm = read('public/admin.js');
+  assert.ok(adm.includes("id=\"pcol\"") && adm.includes('column_id'), 'admin.js 编辑器应含专栏下拉并随保存提交 column_id');
+  assert.ok(app.includes('colsPage') && app.includes('#/cols'), 'app.js 应含专栏列表页 #/cols');
+  // ② 自有域保存端点
+  const auth = read('src/routes/auth.js');
+  assert.ok(auth.includes("'/me/homepage'") && auth.includes('req.u.id'), '/me/homepage 应存在且只写自有域');
 });

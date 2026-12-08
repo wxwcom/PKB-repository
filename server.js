@@ -13,7 +13,7 @@ const feedRoutes=require('./src/routes/feed');
 const messageRoutes=require('./src/routes/messages');
 const{initSchema,seed,startCleanup}=require('./src/db/init');
 const{refreshWords}=require('./src/services/moderation');
-const{bad}=require('./src/lib/util');
+const{bad,isStaff}=require('./src/lib/util');
 const UP=config.UPLOAD_DIR,PUB=config.PUBLIC_DIR;
 fs.mkdirSync(UP,{recursive:true});
 const app=express();
@@ -21,6 +21,10 @@ app.set('trust proxy',config.TRUST_PROXY);
 app.use(security); // 全局安全响应头（uploads 的 nosniff 保留）
 app.use('/uploads',express.static(UP,{index:false,dotfiles:'deny',setHeaders:(res,f)=>{
   if(!/\.(png|jpe?g|gif|webp|mp4|webm|mp3)$/i.test(f))res.attachment(path.basename(f).slice(9));res.set('X-Content-Type-Options','nosniff')}}));
+// 后台入口服务端拦截（③ 双层拦截之服务端层）：未登录→登录壳（供管理员登录）；已登录非 staff→302 回前台
+app.get(['/admin','/admin.html'],session,async(req,res)=>{
+  if(req.u&&!isStaff(req.u))return res.redirect(302,'/');
+  res.sendFile(path.join(PUB,'admin.html'))});
 app.use(express.static(PUB,{extensions:['html']}));
 app.use('/api',session);
 app.use('/api',adminRoutes.upload); // 二进制上传必须在 express.json 之前

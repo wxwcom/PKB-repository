@@ -62,8 +62,8 @@ r.post('/reset',lim(10,3600,'rt'),async(req,res)=>{
   await users.setPasswordAndVerified(await hash(w),rec.uid);
   await sess.removeByUid(rec.uid);
   res.json({ok:1})});
-// ---- T11 自助改密：改后清其他会话（保留当前） ----
-r.post('/me/password',auth,async(req,res)=>{
+// ---- T11 自助改密：改后清其他会话（保留当前）；限频防旧密码爆破 ----
+r.post('/me/password',auth,lim(10,3600,'mepw'),async(req,res)=>{
   const old=pwd(req.body?.old),w=pwd(req.body?.pw);
   if(!(await check(old,req.u.pw)))return bad(res,'旧密码错误',400);
   if(w.length<8)return bad(res,'密码至少 8 位');
@@ -91,6 +91,27 @@ r.post('/me/profile',auth,async(req,res)=>{
   if(nickname.length>32)return bad(res,'昵称最多 32 字');
   await users.setProfile({nickname,sign,id:req.u.id});
   res.json({ok:1,nickname,sign})});
+// ---- 我的主页自定义（自有域：只写 req.u.id，服务端不接受任何 uid 参数） ----
+r.post('/me/homepage',auth,async(req,res)=>{
+  const bio=pwd(req.body?.bio).slice(0,5000);
+  const banner=str(req.body?.banner).slice(0,255);
+  if(banner&&!banner.startsWith('/uploads/'))return bad(res,'横幅仅支持站内上传图片');
+  const skills=str(req.body?.skills).slice(0,300);
+  const raw=Array.isArray(req.body?.links)?req.body.links:[];
+  if(raw.length>10)return bad(res,'自定义链接最多 10 条');
+  const links=raw.map(x=>({t:str(x?.t).slice(0,40),u:str(x?.u).slice(0,255)}))
+    .filter(x=>x.t&&/^https?:\/\//i.test(x.u)); // 入库 https 白名单（http/https），无标题/非法 URL 静默丢弃
+  // 旧横幅回收（bn_ 前缀 + basename/resolve 包含性校验，与头像删除同口径）
+  const oldBn=req.u.banner;
+  if(oldBn&&oldBn!==banner&&oldBn.startsWith('/uploads/')){
+    try{
+      const nm=path.basename(decodeURIComponent(oldBn.replace('/uploads/','')));
+      if(nm.startsWith('bn_')){const root=path.resolve(UP),fp=path.resolve(UP,nm);
+        if(fp.startsWith(root+path.sep)&&fs.existsSync(fp))fs.rm(fp,()=>{})}
+    }catch(e){/* 静默 */}
+  }
+  await users.setHomepage({bio,banner,links:JSON.stringify(links),skills,id:req.u.id});
+  res.json({ok:1,bio,banner,links,skills})});
 r.delete('/me/avatar',auth,async(req,res)=>{
   const old=req.u.avatar;
   if(old&&old.startsWith('/uploads/')){ // 仅回收本服务生成的头像（av_ 前缀），防孤儿文件
@@ -113,7 +134,7 @@ r.get('/u/:name',async(req,res)=>{
     postsRepo.countByUser(uid),
     commentsRepo.countByUser(uid),
     favsRepo.countByUser(uid)]);
-  res.json({user:{name:u.name,nickname:u.nickname||'',avatar:u.avatar||'',sign:u.sign||'',role:u.role,ts:u.ts},
+  res.json({user:{...U(u),ts:u.ts},
     posts:{list:ps,total:pc},comments:{list:cs,total:cc},favs:{list:fs2,total:fc}})});
 // ---- T6 @提及候选（登录，≤8） ----
 r.get('/users/mention',auth,async(req,res)=>{

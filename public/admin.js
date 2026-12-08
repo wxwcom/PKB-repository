@@ -20,12 +20,34 @@ async function init(){stopDraft();me=(await api('me')).user;if(!SITE){try{SITE=a
   $('#go').onclick=async()=>{try{await api('login','POST',{name:$('#un').value,pw:$('#pw').value});init()}catch(e){toast(e)}};return}
  const n=(await api('admin/comments?status=pending')).length;
  const isAdmin=me.role=='admin';
- $('#root').innerHTML=`<div class="bar"><div class="w"><span class="logo"><span id="alogo"><i>&lt;/&gt;</i></span> 管理后台</span>${[['dash','仪表盘'],['posts','文章'],['cm','评论审核'+(n?` (${n})`:'')],['msg','留言审核'],['files','附件'],...(isAdmin?[['col','专栏'],['words','敏感词'],['us','成员'],['st','站点设置'],['mail','邮件配置']]:[])].map(([k,v2])=>`<a href="#" data-k="${k}" style="${tab==k?'font-weight:700':''}">${v2}</a>`).join('')}<a href="#" id="ath" aria-label="切换明暗主题">${TR.dataset.theme=='dark'?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'}</a><a href="/">查看前台</a><span class="muted">${esc(me.name)}</span></div></div><div class="w" id="main" style="padding-top:22px;padding-bottom:40px"></div>`;
+ $('#root').innerHTML=`<div class="bar"><div class="w"><span class="logo"><span id="alogo"><i>&lt;/&gt;</i></span> 管理后台</span>${[['dash','仪表盘'],['posts','文章'],['cm','评论审核'+(n?` (${n})`:'')],['msg','留言审核'],['files','附件'],['acct','账号'],...(isAdmin?[['col','专栏'],['words','敏感词'],['us','成员'],['st','站点设置'],['mail','邮件配置']]:[])].map(([k,v2])=>`<a href="#" data-k="${k}" style="${tab==k?'font-weight:700':''}">${v2}</a>`).join('')}<a href="#" id="ath" aria-label="切换明暗主题">${TR.dataset.theme=='dark'?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'}</a><a href="/">查看前台</a><span class="muted">${esc(me.name)}</span></div></div><div class="w" id="main" style="padding-top:22px;padding-bottom:40px"></div>`;
  paintAdminLogo();
  const ath=document.getElementById('ath');
  if(ath)ath.onclick=e=>{e.preventDefault();localStorage.t=TR.dataset.theme=='dark'?'light':'dark';location.reload()};
- ({dash:dash,posts:list,cm:cms,msg:msgs,us:users,st:settings,mail:mailCfg,files:files,col:cols,words:words}[tab]||list)().catch(toast)}
+ ({dash:dash,posts:list,cm:cms,msg:msgs,us:users,st:settings,mail:mailCfg,files:files,col:cols,words:words,acct:acct}[tab]||list)().catch(toast)}
 document.onclick=e=>{const a=e.target.closest('[data-k]');if(a){e.preventDefault();tab=a.dataset.k;init()}};
+// ═══ 账号安全（① 后台自助改密；.env ADMIN_PASSWORD 为重启覆盖通道） ═══
+async function acct(){
+  R(`<div class="card" style="padding:20px;max-width:520px">
+  <b>账号安全</b>
+  <p class="muted" style="margin:6px 0 14px">当前登录：<b>${esc(me.name)}</b>（${me.role=='admin'?'站长':me.role=='mod'?'版主':'成员'}）· 修改密码后其他登录会话会被强制退出，当前会话保留</p>
+  <p><input id="pw-old" type="password" placeholder="当前密码" autocomplete="current-password"></p>
+  <p><input id="pw-n1" type="password" placeholder="新密码（至少 8 位）" autocomplete="new-password"></p>
+  <p><input id="pw-n2" type="password" placeholder="再输入一次新密码" autocomplete="new-password"></p>
+  <p style="margin-top:12px"><button class="btn p" id="pw-go">修改密码</button></p>
+  <p class="muted" style="font-size:12px;line-height:1.7">站长备用通道：.env 设置 ADMIN_PASSWORD 后重启服务，admin 密码会被重置为该值（兼作找回）。<b>自助改密后请从 .env 移除该变量</b>，否则下次重启会覆盖你刚改的密码。</p>
+  </div>`);
+  const go=document.getElementById('pw-go');
+  if(go)go.onclick=async()=>{
+    try{
+      const n1=document.getElementById('pw-n1').value,n2=document.getElementById('pw-n2').value;
+      if(n1!==n2)return toast('两次输入的新密码不一致');
+      await api('me/password','POST',{old:document.getElementById('pw-old').value,pw:n1});
+      toast('密码已修改，其他登录会话已退出');
+      document.getElementById('pw-old').value='';document.getElementById('pw-n1').value='';document.getElementById('pw-n2').value='';
+    }catch(x){toast(x)}
+  };
+}
 // ═══ 文章列表 ═══
 async function list(){const ps=await api('posts?all=1');
  R(`<p><button class="btn p" onclick="edit()">＋ 新建文章</button></p><div class="card" style="overflow:auto"><table class="tb"><tr><th>标题<th>状态<th>阅读<th>收藏<th>日期<th style="width:190px">操作</tr>${ps.map(p=>`<tr><td>${p.pin?'📌 ':''}${esc(p.title)}<td>${p.status=='pub'?'<span class="chip-st ok">已发布</span>':'<span class="chip-st pending">草稿</span>'}<td class="num">${p.views}<td class="num">${p.fav}<td>${D(p.ts)}<td style="white-space:nowrap"><button class="btn" onclick="edit(${p.id})">编辑</button> <button class="btn" onclick="pinT(${p.id})">${p.pin?'取消置顶':'置顶'}</button> <button class="btn d" onclick="del(${p.id})">删除</button>`).join('')}</table></div>`)}
@@ -42,10 +64,11 @@ function loadDraft(id){try{const s=localStorage.getItem(draftKey(id));return s?J
 let draftTimer=null,draftBye=null;
 const stopDraft=()=>{if(draftTimer){clearInterval(draftTimer);draftTimer=null}if(draftBye){removeEventListener('beforeunload',draftBye);draftBye=null}};
 async function edit(id){const p=id?await api('posts/'+id+'?nv=1'):{title:'',tags:'',summary:'',body:'',status:'pub'};
+ const csl=await api('columns').catch(()=>[]); // ④ 专栏下拉（公开接口，mod 也可用）
  stopDraft(); // 先清上一次的定时器/监听（返回、切 tab、重复进入都会走到这）
  R(`<div class="card" style="padding:20px">
  <div id="draft-bar"></div>
- <p><input id="ti" placeholder="标题" value="${esc(p.title)}"></p><p style="display:flex;gap:10px"><input id="tg" placeholder="标签，用逗号或空格分隔" value="${esc((p.tags||'').replace(/,/g,' '))}"><select id="stt" style="width:150px;flex:0 0 150px"><option value="pub">发布<option value="draft" ${p.status=='draft'?'selected':''}>草稿</select></p><p><input id="sm" placeholder="一句话摘要（显示在列表卡片上）" value="${esc(p.summary||'')}"></p>
+ <p><input id="ti" placeholder="标题" value="${esc(p.title)}"></p><p style="display:flex;gap:10px"><input id="tg" placeholder="标签，用逗号或空格分隔" value="${esc((p.tags||'').replace(/,/g,' '))}"><select id="stt" style="width:150px;flex:0 0 150px"><option value="pub">发布<option value="draft" ${p.status=='draft'?'selected':''}>草稿</select><select id="pcol" style="width:170px;flex:0 0 170px" title="归属专栏"><option value="">无专栏</option>${(csl||[]).map(c=>`<option value="${c.id}" ${p.column_id==c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></p><p><input id="sm" placeholder="一句话摘要（显示在列表卡片上）" value="${esc(p.summary||'')}"></p>
 <p style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><label class="btn">导入 .md 文件<input id="fm" type="file" accept=".md,.markdown,.txt" hidden></label><label class="btn">导入 PDF 笔记<input id="fp" type="file" accept=".pdf" hidden></label><label class="btn">插入图片 / 视频 / 附件<input id="fu" type="file" multiple hidden></label><span class="muted" id="ps">支持 zip、exe、apk 等任意文件，单个上限 2GB</span></p>
 <div class="ed" style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><textarea id="bd" style="height:60vh;font:13px/1.6 ui-monospace,Consolas,monospace">${esc(p.body||'')}</textarea><div class="md card" id="pv" style="padding:12px 18px;height:60vh;overflow:auto"></div></div>
 <p><button class="btn p" id="sv">保存</button> <button class="btn" onclick="init()">返回</button>${id?` <button class="btn" id="rev-btn">修订历史</button>`:''}</p>
@@ -104,7 +127,7 @@ async function edit(id){const p=id?await api('posts/'+id+'?nv=1'):{title:'',tags
     try{await api(`posts/${id}/revisions/${btn.dataset.rev}/rollback`,'POST');toast('已回滚');clearDraft(id);edit(id)}catch(e){toast(e)}});
   }catch(e){toast(e)}};
  $('#sv').onclick=async()=>{try{
-   const r=await api('admin/posts','POST',{id,title:$('#ti').value,tags:$('#tg').value,summary:$('#sm').value,body:bd.value,status:$('#stt').value});
+   const r=await api('admin/posts','POST',{id,title:$('#ti').value,tags:$('#tg').value,summary:$('#sm').value,body:bd.value,status:$('#stt').value,column_id:$('#pcol').value||null});
    stopDraft();clearDraft(id);
    toast('已保存');edit(r.id)}catch(x){toast(x)}};
 }

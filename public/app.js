@@ -157,7 +157,7 @@ async function home(tag,q,fav,hot){ALL=ALL||await api('posts');
   <div class="box beam hover-lift"><div class="site">
    <div class="head"><span class="mask-av" id="rail-logo">&lt;/&gt;</span><div><b id="rail-name">${esc(SITE.name||'技术分享站')}</b><small>登录可收藏、评论与下载附件</small></div></div>
    <p>${SITE.desc?esc(SITE.desc):'暖系外壳、硬核内核。这里是程序员、运维、建站玩家与技术宅的交流据点。'}</p>
-   <div class="btns">${me?`<div class="me-row"><span class="me-av">${esc((me.nickname||me.name||'?')[0].toUpperCase())}</span><div class="me-info"><b>${esc(me.nickname||me.name)}</b><small>${me.role=='admin'?'站长 · 欢迎回来':'成员 · 欢迎回来'}</small></div><a class="btn-line sm" href="/admin">进后台</a></div>`:'<button class="btn-fill" onclick="login()">登 录</button><button class="btn-line" onclick="login(\'up\')">注 册</button>'}</div>
+   <div class="btns">${me?`<div class="me-row"><span class="me-av">${esc((me.nickname||me.name||'?')[0].toUpperCase())}</span><div class="me-info"><b>${esc(me.nickname||me.name)}</b><small>${me.role=='admin'?'站长 · 欢迎回来':'成员 · 欢迎回来'}</small></div>${me.role!='user'?'<a class="btn-line sm" href="/admin">进后台</a>':''}</div>`:'<button class="btn-fill" onclick="login()">登 录</button><button class="btn-line" onclick="login(\'up\')">注 册</button>'}</div>
   </div></div>
   ${top.length?`<div class="box"><div class="box-h"><span class="dot"></span>热门排行</div><div class="rank">${top.map((x,i)=>`<div class="row" data-id="${x.id}" style="cursor:pointer" tabindex="0"><span class="no">${i+1}</span><span class="nm">${esc(x.title)}</span><span class="pts"><b>${x.views}</b> 阅读</span></div>`).join('')}</div></div>`:''}
   <div class="box"><div class="box-h"><span class="dot"></span>标签</div><div class="box-b" style="display:flex;flex-wrap:wrap;gap:6px">${tags.map(t=>`<span class="tag" data-t="${esc(t)}" tabindex="0">${esc(t)}</span>`).join('')||'<span class="muted">暂无标签</span>'}</div></div>
@@ -210,7 +210,7 @@ async function post(id,re,hlCid){const p=await api('posts/'+id+(re?'?nv=1':''));
  const authorHtml=`<span class="mt-author">${authorChip(p)}</span>`;
  const col=p.column?`<div class="col-mini" style="margin-bottom:10px"><div class="box-h" style="margin-bottom:6px"><span class="dot"></span>本专栏 · <a href="#/c/${p.column.id}" style="color:var(--ac-h)">${esc(p.column.name)}</a></div></div>`:'';
  const pn=p.column?`<div class="pn-nav">${p.prev?`<a href="#/p/${p.prev.id}">← ${esc(p.prev.title)}</a>`:'<span></span>'}${p.next?`<a href="#/p/${p.next.id}">${esc(p.next.title)} →</a>`:'<span></span>'}</div>`:'';
- const sideNav=`<aside class="side"><a href="#/">← 返回列表</a><a href="#/fav">我的收藏</a><a href="#/board">留言板</a>${p.column?`<a href="#/c/${p.column.id}">专栏：${esc(p.column.name)}</a>`:''}${(me&&(me.role!='user'||me.id==p.uid))?'<a href="#" id="rev-open">修订历史</a>':''}</aside>`;
+ const sideNav=`<aside class="side"><a href="#/">← 返回列表</a><a href="#/fav">我的收藏</a><a href="#/board">留言板</a><a href="#/cols">专栏</a>${p.column?`<a href="#/c/${p.column.id}">专栏：${esc(p.column.name)}</a>`:''}${(me&&(me.role!='user'||me.id==p.uid))?'<a href="#" id="rev-open">修订历史</a>':''}</aside>`;
  $('#app').innerHTML=sideNav+`<div class="art"><main><h1>${esc(p.title)}</h1><div class="mt">${authorHtml}<span>${D(p.ts)}</span><span>${p.views} 阅读</span><span>约 ${Math.max(1,Math.round(String(p.body||'').length/400))} 分钟读完</span></div><div style="margin-top:12px">${T(p.tags)}</div><div class="md" id="md">${md(p.body)}</div><div id="rev-box"></div><div id="rel-box"></div><div style="margin:24px 0 0;padding-top:16px;border-top:1px solid var(--line-2)"><button class="btn ${p.fav?'p':''}" id="fv">${p.fav?'★ 已收藏':'☆ 收藏'} ${p.favs}</button></div>${(SITE.wxpay||SITE.alipay)?`<div class="sponsor-inline"><span>这篇内容对你有帮助？</span><div>${SITE.wxpay?`<button class="sponsor-btn wx sm" onclick="showQr('wxpay')">💬 微信赞助</button>`:''}${SITE.alipay?`<button class="sponsor-btn al sm" onclick="showQr('alipay')">🅰️ 支付宝</button>`:''}</div></div>`:''}<h3 style="margin:24px 0 8px;font-size:15px">评论 ${p.comments.length}</h3><div id="cmt-list">${renderComments(p.comments,me,id)}</div>${me?`<div style="margin-top:16px" class="mention-wrap"><textarea id="cb" rows="3" maxlength="1000" placeholder="写下你的想法，可用 @提及 他人（最多 5 人）"></textarea><div id="mdd"></div><p style="margin:8px 0 0"><button class="btn p" id="cs">发表评论</button> <span class="muted" id="mcnt" style="font-size:12px"></span></p></div>`:'<p style="margin-top:16px"><button class="btn p" onclick="login()">登录后评论</button></p>'}</main><aside class="toc" id="toc"></aside></div>`;
  $('#app').classList.remove('solo');
  enhanceMd($('#md'));
@@ -345,36 +345,101 @@ async function columnPage(id,page){
     ${pg>1?`<a class="btn" href="#/c/${id}?p=${pg-1}" style="display:inline-grid;padding:0 16px">上一页</a>`:''}
     <span class="muted">第 ${pg}/${pages} 页</span>
     ${pg<pages?`<a class="btn" href="#/c/${id}?p=${pg+1}" style="display:inline-grid;padding:0 16px">下一页</a>`:''}</p>`:'';
-  $('#app').innerHTML=`<aside class="side"><a href="#/">← 返回列表</a><a href="#/board">留言板</a><a href="#/about">关于我</a></aside><div class="art"><main><div class="col-head"><h1>${esc(col.name||'专栏')}</h1><p class="muted">${esc(col.intro||'')}</p><p class="muted">共 ${d.total} 篇${pages>1?` · 第 ${pg}/${pages} 页`:''}</p></div><div class="list-card">${list||'<p class="muted" style="padding:20px">本专栏暂无文章。</p>'}</div>${pager}</main></div>`;
+  $('#app').innerHTML=`<aside class="side"><a href="#/">← 返回列表</a><a href="#/board">留言板</a><a href="#/cols">专栏</a><a href="#/about">关于我</a></aside><div class="art"><main><div class="col-head"><h1>${esc(col.name||'专栏')}</h1><p class="muted">${esc(col.intro||'')}</p><p class="muted">共 ${d.total} 篇${pages>1?` · 第 ${pg}/${pages} 页`:''}</p></div><div class="list-card">${list||'<p class="muted" style="padding:20px">本专栏暂无文章。</p>'}</div>${pager}</main></div>`;
   $('#app').classList.remove('solo');
   setMeta(col.name||'专栏',col.intro||'','');
   document.querySelectorAll('.post').forEach(el=>el.onclick=()=>location.hash='#/p/'+el.dataset.id);
 }
-// ---- 个人主页 #/u/:name ----
+// ---- 个人主页 #/u/:name（② 我的主页自定义：横幅/Markdown 简介/技能标签/自定义链接） ----
 async function userPage(name){
   const d=await api('u/'+encodeURIComponent(name));
   const u=d.user||{};
   const CC=['c1','c2','c3','c4','c5'];
   const av=u.avatar?`<img class="u-av" src="${esc(u.avatar)}" alt="">`:`<div class="u-av blk">${esc((u.nickname||u.name||'?')[0])}</div>`;
   const roleLabel=u.role=='admin'?'<span class="role-badge">站长</span>':u.role=='mod'?'<span class="role-badge">版主</span>':'';
+  const own=me&&me.id==u.id;
+  const banner=u.banner?`<div class="uh-banner"><img src="${esc(u.banner)}" alt=""></div>`:'';
+  const skills=(u.skills||'').split(/[,，\s]+/).filter(Boolean).slice(0,15);
+  const skillsHtml=skills.length?`<div class="u-skills">${skills.map(s=>`<span class="chip">${esc(s)}</span>`).join('')}</div>`:'';
+  const linksHtml=(u.links||[]).length?`<div class="u-links">${u.links.map(l=>`<a class="u-link" href="${esc(safe(l.u))}" target="_blank" rel="noopener">${esc(l.t)}</a>`).join('')}</div>`:'';
+  const bioHtml=u.bio?`<div class="md u-bio">${md(u.bio)}</div>`:'';
   const tabs={posts:d.posts,comments:d.comments,favs:d.favs};
   const drawTab=k=>{
     if(k=='posts')return (tabs.posts.list||[]).map(p=>`<article class="post" data-id="${p.id}" tabindex="0">${p.cover?`<img class="pcov" src="${esc(p.cover)}" alt="" loading="lazy">`:`<div class="pav ${CC[p.id%5]}">${esc((p.title||'?')[0])}</div>`}<div class="pbody"><h3 class="pt">${esc(p.title)}</h3><p class="psum">${esc(p.summary||'')}</p><div class="pmeta"><span>${D(p.ts)}</span><span class="dot-sep">·</span><span>${p.views} 阅读</span></div></div></article>`).join('')||'<p class="muted" style="padding:14px">还没有文章。</p>';
     if(k=='comments')return (tabs.comments.list||[]).map(c=>`<div class="cm"><b><a href="#/p/${c.pid}" style="color:var(--ac-h)">${esc(c.title)}</a></b><div>${esc(c.body)}</div><small class="muted">${D(c.ts)}</small></div>`).join('')||'<p class="muted" style="padding:14px">还没有评论。</p>';
     return (tabs.favs.list||[]).map(p=>`<article class="post" data-id="${p.pid}" tabindex="0"><div class="pav ${CC[p.pid%5]}">${esc((p.title||'?')[0])}</div><div class="pbody"><h3 class="pt">${esc(p.title)}</h3><div class="pmeta"><span>${D(p.ts)}</span></div></div></article>`).join('')||'<p class="muted" style="padding:14px">还没有收藏。</p>';
   };
-  $('#app').innerHTML=`<aside class="side"><a href="#/">← 返回列表</a></aside><div class="art"><main><div class="u-head"><div class="u-row">${av}<div><h1 style="margin:0">${esc(u.nickname||u.name)}${roleLabel}</h1><p class="muted" style="margin:4px 0 0">${esc(u.sign||'这个人很懒，什么都没写')}</p><p class="muted" style="margin:2px 0 0;font-size:12px">@${esc(u.name)} · 加入于 ${D(u.ts)}</p></div></div></div>
+  $('#app').innerHTML=`<aside class="side"><a href="#/">← 返回列表</a><a href="#/cols">专栏</a><a href="#/board">留言板</a></aside><div class="art"><main>${banner}
+  <div class="u-head"><div class="u-row">${av}<div><h1 style="margin:0">${esc(u.nickname||u.name)}${roleLabel}${own?' <button class="btn-line sm" id="hp-edit-btn">编辑主页</button>':''}</h1><p class="muted" style="margin:4px 0 0">${esc(u.sign||'这个人很懒，什么都没写')}</p><p class="muted" style="margin:2px 0 0;font-size:12px">@${esc(u.name)} · 加入于 ${D(u.ts)}</p></div></div></div>
+  ${skillsHtml}${linksHtml}${bioHtml}
   <div class="tab-bar"><button data-t="posts" class="on">文章 ${tabs.posts.total}</button><button data-t="comments">评论 ${tabs.comments.total}</button><button data-t="favs">收藏 ${tabs.favs.total}</button></div>
-  <div id="u-tab">${drawTab('posts')}</div></main></div>`;
+  <div id="u-tab">${drawTab('posts')}</div><div id="hp-edit"></div></main></div>`;
   $('#app').classList.remove('solo');
   setMeta(u.nickname||u.name,u.sign||'','');
+  const bindPosts=()=>document.querySelectorAll('#u-tab .post').forEach(el=>el.onclick=()=>location.hash='#/p/'+el.dataset.id);
   document.querySelectorAll('.tab-bar button').forEach(b=>b.onclick=()=>{
     document.querySelectorAll('.tab-bar button').forEach(x=>x.classList.remove('on'));
     b.classList.add('on');
     $('#u-tab').innerHTML=drawTab(b.dataset.t);
-    document.querySelectorAll('#u-tab .post').forEach(el=>el.onclick=()=>location.hash='#/p/'+el.dataset.id);
+    bindPosts();
   });
-  document.querySelectorAll('#u-tab .post').forEach(el=>el.onclick=()=>location.hash='#/p/'+el.dataset.id);
+  bindPosts();
+  if(own)$('#hp-edit-btn').onclick=()=>hpEdit(u,name);
+  if(u.bio)enhanceMd($('.u-bio'));
+}
+// ---- 我的主页编辑面板（自有域：/api/me/profile + /api/me/homepage；横幅上传即时、随保存落库） ----
+function hpEdit(u,name){
+  const box=$('#hp-edit');if(!box)return;
+  let hpBanner=u.banner||'';
+  const lkRows=ls=>ls.map((l,i)=>`<div class="hp-link-row" data-i="${i}"><input class="lk-t" placeholder="名称（≤40 字）" value="${esc(l.t)}" style="width:120px"><input class="lk-u" placeholder="https://…" value="${esc(l.u)}" style="flex:1;min-width:120px"><button class="btn d" type="button" data-rm="${i}">删除</button></div>`).join('');
+  const links=(u.links||[]).map(l=>({t:l.t||'',u:l.u||''}));
+  box.innerHTML=`<div class="card hp-edit"><b>编辑我的主页</b>
+  <p><input id="hp-nick" placeholder="昵称（≤32 字）" value="${esc(u.nickname||'')}"></p>
+  <p><input id="hp-sign" placeholder="签名（≤200 字）" value="${esc(u.sign||'')}"></p>
+  <p><textarea id="hp-bio" rows="5" maxlength="5000" placeholder="个人简介 / 公告（支持 Markdown，≤5000 字）">${esc(u.bio||'')}</textarea></p>
+  <p><input id="hp-skills" placeholder="兴趣 / 技能标签，用逗号分隔（最多 15 个）" value="${esc(u.skills||'')}"></p>
+  <div class="hp-sec"><b>封面横幅</b><p class="muted" style="font-size:12px;margin:4px 0">建议宽幅图片，≤2MB；上传后随「保存」生效</p><p><label class="btn">上传横幅<input id="hp-banner-f" type="file" accept=".png,.jpg,.jpeg,.gif,.webp" hidden></label> <button class="btn" type="button" id="hp-banner-rm">移除横幅</button> <span class="muted" id="hp-banner-st" style="font-size:12px">${hpBanner?'已设置':'未设置'}</span></p></div>
+  <div class="hp-sec"><b>自定义链接（最多 10 条）</b><div id="hp-links">${lkRows(links)}</div><p><button class="btn" type="button" id="hp-link-add">+ 加一条</button></p></div>
+  <p style="margin-top:14px"><button class="btn p" id="hp-save">保存</button> <button class="btn" type="button" id="hp-cancel">收起</button></p></div>`;
+  box.scrollIntoView({behavior:'smooth',block:'nearest'});
+  $('#hp-links').onclick=e=>{
+    const rm=e.target.closest('[data-rm]');
+    if(rm){const arr=collectLinks();arr.splice(+rm.dataset.rm,1);$('#hp-links').innerHTML=lkRows(arr);return}
+  };
+  const collectLinks=()=>[...document.querySelectorAll('#hp-links .hp-link-row')].map(r=>({t:r.querySelector('.lk-t').value.trim(),u:r.querySelector('.lk-u').value.trim()}));
+  $('#hp-link-add').onclick=()=>{
+    const arr=collectLinks();
+    if(arr.length>=10)return toast('最多 10 条链接');
+    arr.push({t:'',u:''});$('#hp-links').innerHTML=lkRows(arr);
+  };
+  $('#hp-banner-f').onchange=async e=>{
+    const f=e.target.files[0];if(!f)return;
+    try{
+      const r=await fetch('/api/me/banner?name='+encodeURIComponent(f.name),{method:'POST',body:f});
+      const dd=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(dd.err||'上传失败');
+      hpBanner=dd.url;$('#hp-banner-st').textContent='已上传（保存后生效）';toast('横幅已上传，点「保存」生效');
+    }catch(x){toast(x)}
+  };
+  $('#hp-banner-rm').onclick=()=>{hpBanner='';$('#hp-banner-st').textContent='未设置（保存后生效）'};
+  $('#hp-cancel').onclick=()=>{box.innerHTML=''};
+  $('#hp-save').onclick=async()=>{
+    try{
+      await api('me/profile','POST',{nickname:$('#hp-nick').value,sign:$('#hp-sign').value});
+      await api('me/homepage','POST',{bio:$('#hp-bio').value,banner:hpBanner,skills:$('#hp-skills').value,links:collectLinks()});
+      toast('已保存');await init();userPage(name);
+    }catch(x){toast(x)}
+  };
+}
+// ---- 专栏列表页 #/cols（④ 专栏前台入口：修复「后台新建专栏前台不显示」） ----
+async function colsPage(){
+  const cs=await api('columns');
+  $('#app').innerHTML=`<aside class="side"><a href="#/">← 返回列表</a><a href="#/board">留言板</a><a href="#/about">关于我</a></aside><div class="art"><main>
+  <div class="u-head"><h1>专栏</h1><p class="muted">系列连载与主题合集</p></div>
+  <div class="col-grid">${cs.map(c=>`<a class="col-card" href="#/c/${c.id}"><b>${esc(c.name)}</b><small>${esc(c.intro||'暂无简介')}</small><span class="muted">共 ${c.n||0} 篇</span></a>`).join('')||'<p class="muted" style="padding:20px">还没有专栏，站长可以在后台创建。</p>'}</div>
+  </main></div>`;
+  $('#app').classList.remove('solo');
+  setMeta('专栏','系列连载与主题合集','');
 }
 // ---- 关于我 + 友链 #/about（T7/T8） ----
 async function aboutPage(){
@@ -388,7 +453,7 @@ async function aboutPage(){
     const a=await api('about');
     aboutMd=a.md||'';
   }catch(e){aboutMd='';}
-  $('#app').innerHTML=`<aside class="side"><a href="#/">← 返回列表</a><a href="#/board">留言板</a></aside><div class="art"><main>
+  $('#app').innerHTML=`<aside class="side"><a href="#/">← 返回列表</a><a href="#/board">留言板</a><a href="#/cols">专栏</a></aside><div class="art"><main>
    <div class="u-head"><h1>关于我</h1></div>
    <div class="md" id="md">${aboutMd?md(aboutMd):'<p class="muted">站长还没写自我介绍。</p>'}</div>
    <h3 style="margin:26px 0 10px;font-size:15px">友情链接</h3>
@@ -423,7 +488,7 @@ async function boardPage(page,append){
     if(more2)more2.onclick=()=>boardPage(pg+1,true);
     return;
   }
-  $('#app').innerHTML=`<aside class="side"><a href="#/">← 返回列表</a><a href="#/about">关于我</a></aside><div class="art"><main>
+  $('#app').innerHTML=`<aside class="side"><a href="#/">← 返回列表</a><a href="#/about">关于我</a><a href="#/cols">专栏</a></aside><div class="art"><main>
    <div class="u-head"><h1>留言板</h1><p class="muted">想说的都可以写在这里，提交后经站长审核公开展示。</p></div>
    ${me?`<div class="mention-wrap" style="margin-bottom:16px"><textarea id="mb" rows="3" maxlength="1000" placeholder="留言内容（支持 @提及，最多 5 人）"></textarea><div id="mdd"></div><p style="margin:8px 0 0"><button class="btn p" id="ms">发表留言</button> <span class="muted" style="font-size:12px">先审后发，通过后所有人可见</span></p></div>`:'<p style="margin-bottom:16px"><button class="btn p" onclick="login()">登录后留言</button></p>'}
    <div class="list-card" id="msg-list">${(d.list||[]).map(oneMsg).join('')||'<p class="muted" style="padding:20px">还没有留言。</p>'}</div>
@@ -460,7 +525,7 @@ function route(){
   const fab=document.getElementById('toc-fab');if(fab)fab.remove();
   if(h[0]=='v'){location.hash='#/';toast(a=='ok'?'邮箱验证成功，请登录':'验证链接无效或已过期，请登录后重发');if(a=='ok')login();return}
   showLoading();
-  (h[0]=='p'?post(a,0,cId):h[0]=='t'?home(a):h[0]=='s'?home('',a):h[0]=='c'?columnPage(a,new URLSearchParams(qs).get('p')||1):h[0]=='u'?userPage(a):h[0]=='reset'?reset(a):h[0]=='about'?aboutPage():h[0]=='board'?boardPage(1):h[0]=='fav'?(me?home('','',1):(login(),home())):h[0]=='hot'?home('','','',1):home()).catch(e=>{console.error('ROUTE-ERR:',e);renderErr(e);toast(e)})}
+  (h[0]=='p'?post(a,0,cId):h[0]=='t'?home(a):h[0]=='s'?home('',a):h[0]=='c'?columnPage(a,new URLSearchParams(qs).get('p')||1):h[0]=='cols'?colsPage():h[0]=='u'?userPage(a):h[0]=='reset'?reset(a):h[0]=='about'?aboutPage():h[0]=='board'?boardPage(1):h[0]=='fav'?(me?home('','',1):(login(),home())):h[0]=='hot'?home('','','',1):home()).catch(e=>{console.error('ROUTE-ERR:',e);renderErr(e);toast(e)})}
 async function reset(tk){$('#app').innerHTML='<div style="max-width:400px;margin:0 auto;padding:40px 0"><div class="card" style="padding:26px"><h2 style="margin:0 0 6px;font-size:19px">设置新密码</h2><p class="muted" style="margin:0 0 18px">请设置一个至少 8 位的新密码</p><p><input id="n1" type="password" placeholder="新密码（至少 8 位）"></p><p><input id="n2" type="password" placeholder="再输入一次"></p><p style="margin-top:16px"><button class="btn p" id="rb" style="width:100%">确认修改</button></p></div></div>';
  $('#app').classList.add('solo');
  $('#rb').onclick=async()=>{if($('#n1').value!=$('#n2').value)return toast('两次输入的密码不一致');try{await api('reset','POST',{token:tk,pw:$('#n1').value});toast('密码已修改，请重新登录');location.hash='#/';await init();login()}catch(e){toast(e)}}}

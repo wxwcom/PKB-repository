@@ -265,6 +265,59 @@ test('T8 品牌：GET /api/site 提供 name/foot/links 数据源（全站渲染�
 });
 
 // 收尾
+// ============ ② 我的主页自定义：保存→公开读取回环 ============
+test('② 我的主页：/me/homepage 保存→/u/:name 公开读取；链接白名单 + 自有域隔离', {skip: S}, async () => {
+  const u = await mkUser('qa_hp');
+  const sv = await api('me/homepage', {method: 'POST', sid: u.sid, body: {
+    bio: '## 你好\n这是简介', banner: '', skills: 'Node,MySQL',
+    links: [{t: 'GitHub', u: 'https://github.com/x'}, {t: 'bad', u: 'javascript:alert(1)'}],
+  }});
+  assert.equal(sv.json.ok, 1);
+  assert.equal(sv.json.links.length, 1, '非法协议链接应被过滤');
+  const pub = await api('u/' + u.name);
+  assert.equal(pub.json.user.bio, '## 你好\n这是简介');
+  assert.equal(pub.json.user.skills, 'Node,MySQL');
+  assert.equal(pub.json.user.links.length, 1);
+  assert.equal(pub.json.user.links[0].u, 'https://github.com/x');
+  // 自有域隔离：他人保存不影响本主页
+  const u2 = await mkUser('qa_hp2');
+  const sv2 = await api('me/homepage', {method: 'POST', sid: u2.sid, body: {bio: 'B2', banner: '', skills: '', links: []}});
+  assert.equal(sv2.json.ok, 1);
+  const again = await api('u/' + u.name);
+  assert.equal(again.json.user.bio, '## 你好\n这是简介', '他人保存不应影响本主页');
+  // 横幅仅接受站内 /uploads/
+  const badBn = await api('me/homepage', {method: 'POST', sid: u.sid, body: {bio: '', banner: 'https://evil.example/x.png', skills: '', links: []}});
+  assert.equal(badBn.res.status, 400, '非站内横幅应 400');
+});
+
+// ============ ④ 专栏：新建→GET /api/columns 可查询（含文章数） ============
+test('④ 专栏：boss 新建后 /api/columns 立即可见（n 计数），删除后消失', {skip: adminSkip}, async () => {
+  await ensureAdmin();
+  const nm = 'col_' + uniq();
+  const cr = await api('admin/columns', {method: 'POST', sid: adminSid, body: {name: nm, intro: '测试专栏', sort: 0}});
+  assert.equal(cr.json.ok, 1);
+  const list = await api('columns');
+  const hit = (list.json || []).find(c => c.name === nm);
+  assert.ok(hit, '新建专栏应出现在 GET /api/columns');
+  assert.equal(hit.n, 0, '新专栏应带 0 篇计数');
+  const del = await api('admin/columns/' + hit.id, {method: 'DELETE', sid: adminSid});
+  assert.equal(del.json.ok, 1);
+  const list2 = await api('columns');
+  assert.ok(!(list2.json || []).some(c => c.name === nm), '删除后不应再出现');
+});
+
+// ============ ③ 后台封锁：普通用户访问 /admin 被 302；后台接口 403 ============
+test('③ 后台封锁：普通用户 GET /admin 302 回前台（未登录可看登录壳）；admin 接口 403', {skip: S}, async () => {
+  const u = await mkUser('qa_gate');
+  const page = await fetch(`${BASE}/admin`, {headers: {cookie: `sid=${u.sid}`}, redirect: 'manual', signal: AbortSignal.timeout(8000)});
+  assert.equal(page.status, 302, '普通用户访问 /admin 应 302');
+  assert.ok((page.headers.get('location') || '').endsWith('/'), '302 应回前台');
+  const anon = await fetch(`${BASE}/admin`, {redirect: 'manual', signal: AbortSignal.timeout(8000)});
+  assert.equal(anon.status, 200, '未登录应可看后台登录壳');
+  const st = await api('admin/stats', {sid: u.sid});
+  assert.equal(st.res.status, 403, '普通用户调后台接口应 403');
+});
+
 test('teardown', {skip: S}, async () => {
   if (db) await db.end();
 });
