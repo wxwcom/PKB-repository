@@ -4,7 +4,9 @@ const{pipeline}=require('stream/promises');
 const config=require('../config');
 const{auth}=require('../middlewares/auth');
 const{lim}=require('../middlewares/limit');
-const{bad,str,pwd,now,sha,rnd,hash,check,U,NAME,EMAIL}=require('../lib/util');
+const{bad,str,pwd,now,sha,rnd,hash,check,U,NAME,EMAIL,isStaff,parseJ}=require('../lib/util');
+const guard=require('../middlewares/guard');
+const{filterText}=require('../services/moderation');
 const users=require('../db/repos/users');
 const sess=require('../db/repos/sess');
 const tokens=require('../db/repos/tokens');
@@ -14,6 +16,7 @@ const userPrefs=require('../db/repos/user_prefs');
 const postsRepo=require('../db/repos/posts');
 const commentsRepo=require('../db/repos/comments');
 const favsRepo=require('../db/repos/favs');
+const homeMsgs=require('../db/repos/home_msgs');
 const mail=require('../services/mail');
 const UP=config.UPLOAD_DIR;
 
@@ -91,7 +94,8 @@ r.post('/me/profile',auth,async(req,res)=>{
   if(nickname.length>32)return bad(res,'昵称最多 32 字');
   await users.setProfile({nickname,sign,id:req.u.id});
   res.json({ok:1,nickname,sign})});
-// ---- 我的主页自定义（自有域：只写 req.u.id，服务端不接受任何 uid 参数） ----
+// ---- 我的主页自定义（自有域：只写 req.u.id，服务端不接受任何 uid 参数；②二期 8 项） ----
+const THEMES=['','rose','indigo','jade','amber','violet'];
 r.post('/me/homepage',auth,async(req,res)=>{
   const bio=pwd(req.body?.bio).slice(0,5000);
   const banner=str(req.body?.banner).slice(0,255);
@@ -101,6 +105,34 @@ r.post('/me/homepage',auth,async(req,res)=>{
   if(raw.length>10)return bad(res,'自定义链接最多 10 条');
   const links=raw.map(x=>({t:str(x?.t).slice(0,40),u:str(x?.u).slice(0,255)}))
     .filter(x=>x.t&&/^https?:\/\//i.test(x.u)); // 入库 https 白名单（http/https），无标题/非法 URL 静默丢弃
+  // ① 精选代表作：≤5，必须是自己的已发布文章（防越权引用他人/草稿）
+  const featIds=[...new Set((Array.isArray(req.body?.featured)?req.body.featured:[]).map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,5);
+  if(featIds.length){
+    const got=await postsRepo.listFeatured(req.u.id,featIds);
+    if(got.length!==featIds.length)return bad(res,'精选代表作需为你自己已发布的文章');
+  }
+  // ② 公告弹窗内容（Markdown ≤1000；访客点「我已了解」后按内容哈希记住）
+  const notice=pwd(req.body?.notice).slice(0,1000);
+  // ④ 主题色：白名单 5 预设（空=默认梅粉）
+  const theme=THEMES.includes(str(req.body?.theme))?str(req.body?.theme):'';
+  // ⑤ 动态开关 / ⑧ 留言开关（缺省沿用现值，防旧客户端误重置）
+  const showAct=req.body?.show_activity===undefined?+req.u.show_activity||0:(req.body?.show_activity?1:0);
+  const allowMsg=req.body?.allow_msg===undefined?+req.u.allow_msg||1:(req.body?.allow_msg?1:0);
+  // ⑥ 分享卡片文案（留空时前端回退昵称/签名）
+  const shareTitle=str(req.body?.share_title).slice(0,100),shareDesc=str(req.body?.share_desc).slice(0,200);
+  // ⑦ 相册：≤9，仅收站内 /uploads/；保存时 diff 回收被移除的 gl_ 旧图
+  const gallery=(Array.isArray(req.body?.gallery)?req.body.gallery:[])
+    .map(x=>str(x).slice(0,255)).filter(x=>x.startsWith('/uploads/')).slice(0,9);
+  const oldGal=parseJ(req.u.gallery);
+  for(const old of oldGal){
+    if(!gallery.includes(old)&&old.startsWith('/uploads/')){
+      try{
+        const nm=path.basename(decodeURIComponent(old.replace('/uploads/','')));
+        if(nm.startsWith('gl_')){const root=path.resolve(UP),fp=path.resolve(UP,nm);
+          if(fp.startsWith(root+path.sep)&&fs.existsSync(fp))fs.rm(fp,()=>{})}
+      }catch(e){/* 静默 */}
+    }
+  }
   // 旧横幅回收（bn_ 前缀 + basename/resolve 包含性校验，与头像删除同口径）
   const oldBn=req.u.banner;
   if(oldBn&&oldBn!==banner&&oldBn.startsWith('/uploads/')){
@@ -110,8 +142,12 @@ r.post('/me/homepage',auth,async(req,res)=>{
         if(fp.startsWith(root+path.sep)&&fs.existsSync(fp))fs.rm(fp,()=>{})}
     }catch(e){/* 静默 */}
   }
-  await users.setHomepage({bio,banner,links:JSON.stringify(links),skills,id:req.u.id});
-  res.json({ok:1,bio,banner,links,skills})});
+  await users.setHomepage({bio,banner,links:JSON.stringify(links),skills,
+    featured:JSON.stringify(featIds),notice,theme,show_activity:showAct,
+    share_title:shareTitle,share_desc:shareDesc,gallery:JSON.stringify(gallery),allow_msg:allowMsg,id:req.u.id});
+  res.json({ok:1,bio,banner,links,skills,featured:featIds,notice,theme,show_activity:showAct,share_title:shareTitle,share_desc:shareDesc,gallery,allow_msg:allowMsg})});
+// ① 精选代表作挑选器：自有文章轻量清单（含草稿状态，前端仅放行 pub 勾选）
+r.get('/me/posts',auth,async(req,res)=>res.json(await postsRepo.listMine(req.u.id,100)));
 r.delete('/me/avatar',auth,async(req,res)=>{
   const old=req.u.avatar;
   if(old&&old.startsWith('/uploads/')){ // 仅回收本服务生成的头像（av_ 前缀），防孤儿文件
@@ -122,20 +158,48 @@ r.delete('/me/avatar',auth,async(req,res)=>{
     }
   }
   await users.setAvatar('',req.u.id);res.json({ok:1})});
-// ---- T11 个人主页（公开） ----
+// ---- T11 个人主页（公开；含②二期：精选/徽章/动态/留言板） ----
 r.get('/u/:name',async(req,res)=>{
   const u=await users.findByName(str(req.params.name));
   if(!u||u.banned)return bad(res,'用户不存在',404);
   const uid=u.id;
-  const[ps,cs,fs2,pc,cc,fc]=await Promise.all([
+  const featIds=parseJ(u.featured).map(x=>+x).filter(x=>Number.isInteger(x)&&x>0).slice(0,5);
+  const[ps,cs,fs2,pc,cc,fc,likes,feats,msgs,msgN]=await Promise.all([
     postsRepo.listByUser(uid,10),
     commentsRepo.listByUser(uid,10),
     favsRepo.listByUser(uid,10),
     postsRepo.countByUser(uid),
     commentsRepo.countByUser(uid),
-    favsRepo.countByUser(uid)]);
+    favsRepo.countByUser(uid),
+    commentsRepo.likesReceived(uid),
+    postsRepo.listFeatured(uid,featIds),
+    homeMsgs.listByTo(uid,20),
+    homeMsgs.countByTo(uid)]);
+  // ⑤ 最近动态：发文+过审评论合并倒序；show_activity=0 时不返回（隐私开关）
+  const acts=(u.show_activity?[
+    ...ps.map(p=>({type:'post',id:p.id,title:p.title,ts:p.ts})),
+    ...cs.filter(c=>c.status=='ok').map(c=>({type:'cm',pid:c.pid,title:c.title,ts:c.ts}))
+  ].sort((a,b)=>b.ts-a.ts).slice(0,20):[]);
   res.json({user:{...U(u),ts:u.ts},
-    posts:{list:ps,total:pc},comments:{list:cs,total:cc},favs:{list:fs2,total:fc}})});
+    posts:{list:ps,total:pc},comments:{list:cs,total:cc},favs:{list:fs2,total:fc},
+    featured:feats,
+    badges:{days:Math.max(0,Math.floor((now()-(+u.ts||now()))/86400)),posts:pc,likes},
+    activity:acts,
+    msgs:{list:msgs,total:msgN}})});
+// ---- ⑧ 主页留言板（allow_msg 开关；无审核，敏感词直接拒；页主/留言人可删） ----
+r.post('/u/:name/msg',auth,guard,lim(10,3600,'hm'),async(req,res)=>{
+  const to=await users.findByName(str(req.params.name));
+  if(!to||to.banned)return bad(res,'用户不存在',404);
+  if(!to.allow_msg)return bad(res,'主人已关闭主页留言');
+  const b=str(req.body?.body).slice(0,1000);if(!b)return bad(res,'留言不能为空');
+  if(filterText(b).hits.length)return bad(res,'内容包含违禁词',400);
+  const ins=await homeMsgs.create({to_uid:to.id,uid:req.u.id,body:b,ts:now()});
+  res.json({ok:1,id:ins.insertId})});
+r.delete('/home_msgs/:id',auth,async(req,res)=>{
+  const m=await homeMsgs.getById(+req.params.id||0);
+  if(!m)return bad(res,'留言不存在',404);
+  if(m.uid!==req.u.id&&m.to_uid!==req.u.id&&!isStaff(req.u))return bad(res,'无权删除',403);
+  await homeMsgs.remove(m.id);res.json({ok:1})});
 // ---- T6 @提及候选（登录，≤8） ----
 r.get('/users/mention',auth,async(req,res)=>{
   const kw=str(req.query.q).slice(0,20);

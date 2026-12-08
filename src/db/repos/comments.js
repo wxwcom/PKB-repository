@@ -12,4 +12,6 @@ const stats=()=>q1('SELECT COUNT(*) n,(SELECT COUNT(*) FROM comments WHERE statu
 // 个人主页：最近评论
 const listByUser=(uid,limit)=>q('SELECT c.id,c.pid,c.body,c.ts,c.status,p.title FROM comments c JOIN posts p ON p.id=c.pid WHERE c.uid=? ORDER BY c.ts DESC LIMIT ?',[uid,limit]);
 const countByUser=async uid=>(await q1('SELECT COUNT(*) n FROM comments WHERE uid=?',[uid])).n;
-module.exports={listByPost,hasTrusted,create,listAdmin,setStatus,getAuditInfo,getById,remove,stats,listByUser,countByUser};
+// 个人主页徽章：获赞数=已过审评论的 likes+thanks 之和（③ 成就徽章）
+const likesReceived=async uid=>(await q1("SELECT COALESCE(SUM(likes+thanks),0) n FROM comments WHERE uid=? AND status='ok'",[uid])).n;
+module.exports={listByPost,hasTrusted,create,listAdmin,setStatus,getAuditInfo,getById,remove,stats,listByUser,countByUser,likesReceived};

@@ -12,5 +12,10 @@ const check=async(w,h)=>{const[s,x]=h.split('$');return crypto.timingSafeEqual(a
 const isStaff=u=>!!u&&['admin','mod'].includes(u.role);
 // links 列存 JSON 文本，此处解析一次（列是 VARCHAR 非 JSON 类型，须自行 parse 并兜底）
 const parseLinks=s=>{try{const v=JSON.parse(s||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}};
-const U=x=>({id:x.id,name:x.name,role:x.role,nickname:x.nickname||'',avatar:x.avatar||'',sign:x.sign||'',bio:x.bio||'',banner:x.banner||'',links:parseLinks(x.links),skills:x.skills||''});
-module.exports={bad,str,pwd,now,sha,rnd,likeEsc,NAME,EMAIL,hash,check,isStaff,parseLinks,U};
+// 通用 JSON 数组列（featured/gallery）：解析兜底空数组
+const parseJ=s=>parseLinks(s);
+const U=x=>({id:x.id,name:x.name,role:x.role,nickname:x.nickname||'',avatar:x.avatar||'',sign:x.sign||'',bio:x.bio||'',banner:x.banner||'',links:parseLinks(x.links),skills:x.skills||'',
+  featured:parseJ(x.featured),notice:x.notice||'',theme:x.theme||'',
+  show_activity:x.show_activity==null?1:+x.show_activity,allow_msg:x.allow_msg==null?1:+x.allow_msg,
+  share_title:x.share_title||'',share_desc:x.share_desc||'',gallery:parseJ(x.gallery)});
+module.exports={bad,str,pwd,now,sha,rnd,likeEsc,NAME,EMAIL,hash,check,isStaff,parseLinks,parseJ,U};

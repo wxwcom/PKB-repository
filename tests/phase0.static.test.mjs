@@ -376,6 +376,7 @@ test('T4-c API 路由契约齐全（45 条既有契约不回归 + T5/T6/T11 增�
     'GET /me/prefs', 'POST /me/prefs',
     'POST /me/password', 'POST /me/email', 'POST /me/profile',
     'POST /me/homepage', 'POST /me/avatar', 'POST /me/banner', 'DELETE /me/avatar',
+    'GET /me/posts', 'POST /me/gallery', 'POST /u/:name/msg', 'DELETE /home_msgs/:id',
     'GET /u/:name', 'GET /users/mention',
     'GET /admin/columns', 'POST /admin/columns', 'DELETE /admin/columns/:id',
     'GET /about', 'GET /links', 'GET /sitemap.xml', 'GET /p/:id',
@@ -438,4 +439,34 @@ test('Q10-a 改造回归锁：主页自定义列 / .env 密码覆盖 / 后台拦
   // ② 自有域保存端点
   const auth = read('src/routes/auth.js');
   assert.ok(auth.includes("'/me/homepage'") && auth.includes('req.u.id'), '/me/homepage 应存在且只写自有域');
+});
+
+test('Q11 主页二期回归锁：8 项列/home_msgs/公告弹窗/主题色/精选/相册/留言开关', () => {
+  // schema 与 2.3 迁移含 8 列 + home_msgs 表
+  const schema = read('src/db/schema.sql');
+  for (const c of ['featured', 'notice', 'theme', 'show_activity', 'share_title', 'share_desc', 'gallery', 'allow_msg']) {
+    assert.ok(new RegExp(`\\b${c}\\b`).test(schema), `schema.sql users 表应含 ${c} 列`);
+  }
+  assert.ok(/CREATE TABLE IF NOT EXISTS home_msgs/.test(schema), 'schema.sql 应含 home_msgs 表');
+  assert.ok(fs.existsSync(path.join(ROOT, 'scripts/migrations/2.3.sql')), '应有 2.3.sql 迁移');
+  const mig = read('scripts/migrations/2.3.sql');
+  assert.ok(mig.includes('home_msgs') && mig.includes('information_schema.columns'), '2.3.sql 应幂等且含 home_msgs');
+  // 后端：精选越权校验 + 留言开关 + 相册白名单回收
+  const auth = read('src/routes/auth.js');
+  assert.ok(auth.includes('listFeatured') && auth.includes('精选代表作需为你自己已发布'), '精选应做自有 pub 校验');
+  assert.ok(auth.includes('allow_msg') && auth.includes('主人已关闭主页留言'), '留言开关应生效');
+  assert.ok(auth.includes('hm') && auth.includes('homeMsgs'), '主页留言路由应有限频与 repo');
+  const adm = read('src/routes/admin.js');
+  assert.ok(adm.includes("'/me/gallery'") && adm.includes('gl_'), '相册上传应有 gl_ 前缀端点');
+  // 前端：公告弹窗唯一可点击项 + 5 预设主题 + 8 项编辑面
+  const app = read('public/app.js');
+  assert.ok(app.includes('我已了解') && app.includes('showNotice'), 'app.js 应含公告弹窗与「我已了解」');
+  assert.ok(!/mask\.onclick|addEventListener\('keydown'/.test(app.split('function showNotice')[1].split('function ')[0]), '公告弹窗不应有遮罩/键盘关闭');
+  for (const t of ['rose', 'indigo', 'jade', 'amber', 'violet']) assert.ok(app.includes(t), `主题预设缺 ${t}`);
+  for (const id of ['hp-notice', 'hp-themes', 'hp-feat', 'hp-gal', 'hp-act', 'hp-msg', 'hp-share-t']) {
+    assert.ok(app.includes(id), `编辑面板缺 ${id}`);
+  }
+  // 主题色仅头部生效 + 弹窗样式
+  const css = read('public/app.css');
+  assert.ok(css.includes('.u-hwrap.th-') && css.includes('.n-mask') && css.includes('.n-ok'), 'app.css 应含主题色与弹窗样式');
 });

@@ -318,6 +318,62 @@ test('③ 后台封锁：普通用户 GET /admin 302 回前台（未登录可看
   assert.equal(st.res.status, 403, '普通用户调后台接口应 403');
 });
 
+// ============ ②二期 主页 8 项：公告/主题/精选/相册/动态/分享/徽章/留言板 ============
+test('②二期 主页 8 项：保存回环 + 精选越权 400 + 主题白名单 + 留言开关/删除 + 动态隐私', {skip: S}, async () => {
+  await db.execute("DELETE FROM throttle WHERE k LIKE 'hm:%'"); // lim(10/时) 跨轮累积误伤（reg:/rt:/meem: 同类先例）
+  const u = await mkUser('qa_hp8');
+  const full = {
+    bio: 'B', banner: '', skills: 'Go', links: [],
+    notice: '**公告**：欢迎', theme: 'indigo', featured: [],
+    share_title: '我的主页', share_desc: '来看看',
+    show_activity: 1, allow_msg: 1, gallery: ['/uploads/gl_test.png'],
+  };
+  const sv = await api('me/homepage', {method: 'POST', sid: u.sid, body: full});
+  assert.equal(sv.json.ok, 1);
+  assert.equal(sv.json.theme, 'indigo');
+  assert.equal(sv.json.gallery.length, 1);
+  assert.equal(sv.json.notice, '**公告**：欢迎');
+  const pub = await api('u/' + u.name);
+  assert.equal(pub.json.user.theme, 'indigo');
+  assert.equal(pub.json.user.share_title, '我的主页');
+  assert.equal(pub.json.user.share_desc, '来看看');
+  assert.equal(pub.json.user.allow_msg, 1);
+  assert.ok(Array.isArray(pub.json.user.gallery) && pub.json.user.gallery.length === 1);
+  assert.ok(pub.json.badges && pub.json.badges.days >= 0 && pub.json.badges.posts === 0, '应返回徽章统计');
+  assert.ok(Array.isArray(pub.json.activity) && Array.isArray(pub.json.featured) && pub.json.msgs);
+  // 精选越权：引用 admin 的文章 id 应 400
+  await ensureAdmin();
+  const cr = await api('admin/posts', {method: 'POST', sid: adminSid, body: {title: 'feat_' + uniq(), tags: '', summary: 's', body: 'b', status: 'pub'}});
+  assert.equal(cr.json.ok, 1);
+  const badF = await api('me/homepage', {method: 'POST', sid: u.sid, body: {...full, featured: [cr.json.id]}});
+  assert.equal(badF.res.status, 400, '精选他人文章应 400');
+  // 主题色白名单：非法值回落空
+  const th = await api('me/homepage', {method: 'POST', sid: u.sid, body: {...full, theme: 'evil;drop'}});
+  assert.equal(th.json.theme, '', '非法主题色应回落空');
+  // 留言板：留言→可见→留言人可删
+  const u2 = await mkUser('qa_hp8b');
+  const mg = await api('u/' + u2.name + '/msg', {method: 'POST', sid: u.sid, body: {body: '你好呀'}});
+  assert.equal(mg.json.ok, 1);
+  const pub2 = await api('u/' + u2.name);
+  assert.equal(pub2.json.msgs.total, 1);
+  assert.equal(pub2.json.msgs.list[0].body, '你好呀');
+  const del = await api('home_msgs/' + mg.json.id, {method: 'DELETE', sid: u.sid});
+  assert.equal(del.json.ok, 1, '留言人应可删自己留言');
+  // 开关：allow_msg=0 拒新留言；show_activity=0 不返回动态
+  const off = await api('me/homepage', {method: 'POST', sid: u2.sid, body: {...full, notice: '', theme: '', featured: [], share_title: '', share_desc: '', show_activity: 0, allow_msg: 0, gallery: []}});
+  assert.equal(off.json.allow_msg, 0);
+  assert.equal(off.json.show_activity, 0);
+  const mg2 = await api('u/' + u2.name + '/msg', {method: 'POST', sid: u.sid, body: {body: '还能发吗'}});
+  assert.equal(mg2.res.status, 400, 'allow_msg=0 应拒绝新留言');
+  const pub3 = await api('u/' + u2.name);
+  assert.equal(pub3.json.activity.length, 0, 'show_activity=0 不应返回动态');
+  // 页主可删他人留言
+  const mg4 = await api('u/' + u.name + '/msg', {method: 'POST', sid: u2.sid, body: {body: '给 qa_hp8 留言'}});
+  assert.equal(mg4.json.ok, 1);
+  const delByOwner = await api('home_msgs/' + mg4.json.id, {method: 'DELETE', sid: u.sid});
+  assert.equal(delByOwner.json.ok, 1, '页主应可删自己主页的留言');
+});
+
 test('teardown', {skip: S}, async () => {
   if (db) await db.end();
 });

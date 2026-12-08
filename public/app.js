@@ -350,7 +350,22 @@ async function columnPage(id,page){
   setMeta(col.name||'专栏',col.intro||'','');
   document.querySelectorAll('.post').forEach(el=>el.onclick=()=>location.hash='#/p/'+el.dataset.id);
 }
-// ---- 个人主页 #/u/:name（② 我的主页自定义：横幅/Markdown 简介/技能标签/自定义链接） ----
+// ---- 公告弹窗（② 改型：交互式弹窗；唯一可点击项=「我已了解」；按内容哈希记住，改公告后重弹） ----
+function showNotice(u,preview){
+  const raw=String((u&&u.notice)||'');if(!raw.trim())return;
+  let h=2166136261;for(let i=0;i<raw.length;i++){h^=raw.charCodeAt(i);h=Math.imul(h,16777619)>>>0}
+  const key='tsn_'+((u&&u.id)||'pv')+'_'+h.toString(36);
+  if(!preview){try{if(localStorage.getItem(key))return}catch(e){}}
+  const mask=document.createElement('div');mask.className='n-mask';
+  mask.setAttribute('role','dialog');mask.setAttribute('aria-modal','true');mask.setAttribute('aria-label','主页公告');
+  mask.innerHTML=`<div class="n-card"><div class="n-body md">${md(raw)}</div><button class="btn p n-ok" type="button">我已了解</button></div>`;
+  document.body.append(mask);
+  const root=mask.querySelector('.md');if(root)enhanceMd(root);
+  const btn=mask.querySelector('.n-ok');btn.focus();
+  // 严格单一可点击项：无遮罩点击关闭、无 ESC 关闭
+  btn.onclick=()=>{try{if(!preview)localStorage.setItem(key,'1')}catch(e){}mask.remove()};
+}
+// ---- 个人主页 #/u/:name（② 我的主页自定义二期：公告弹窗/主题色/徽章/精选/相册/动态/留言板） ----
 async function userPage(name){
   const d=await api('u/'+encodeURIComponent(name));
   const u=d.user||{};
@@ -358,24 +373,47 @@ async function userPage(name){
   const av=u.avatar?`<img class="u-av" src="${esc(u.avatar)}" alt="">`:`<div class="u-av blk">${esc((u.nickname||u.name||'?')[0])}</div>`;
   const roleLabel=u.role=='admin'?'<span class="role-badge">站长</span>':u.role=='mod'?'<span class="role-badge">版主</span>':'';
   const own=me&&me.id==u.id;
+  const themeCls=u.theme&&u.theme!='rose'?` th-${esc(u.theme)}`:' th-rose';
   const banner=u.banner?`<div class="uh-banner"><img src="${esc(u.banner)}" alt=""></div>`:'';
   const skills=(u.skills||'').split(/[,，\s]+/).filter(Boolean).slice(0,15);
   const skillsHtml=skills.length?`<div class="u-skills">${skills.map(s=>`<span class="chip">${esc(s)}</span>`).join('')}</div>`:'';
   const linksHtml=(u.links||[]).length?`<div class="u-links">${u.links.map(l=>`<a class="u-link" href="${esc(safe(l.u))}" target="_blank" rel="noopener">${esc(l.t)}</a>`).join('')}</div>`:'';
   const bioHtml=u.bio?`<div class="md u-bio">${md(u.bio)}</div>`:'';
-  const tabs={posts:d.posts,comments:d.comments,favs:d.favs};
+  // ③ 成就徽章（自动生成：加入天数/发文数/获赞数）
+  const bg=d.badges||{};
+  const icCal='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4"/></svg>';
+  const icPen='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+  const icHeart='<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7-4.35-9.5-8.5C.8 9.6 2.4 6 6 6c2 0 3.2 1.1 4 2.2C10.8 7.1 12 6 14 6c3.6 0 5.2 3.6 3.5 6.5C19 16.65 12 21 12 21z"/></svg>';
+  const badgesHtml=`<div class="u-badges"><span class="ub">${icCal} 加入 ${bg.days||0} 天</span><span class="ub">${icPen} ${bg.posts||0} 篇文章</span><span class="ub">${icHeart} ${bg.likes||0} 赞</span></div>`;
+  // ① 精选代表作
+  const featHtml=(d.featured||[]).length?`<section class="u-feat"><b class="u-sec-t">精选代表作</b>${d.featured.map(p=>`<article class="post" data-id="${p.id}" tabindex="0">${p.cover?`<img class="pcov" src="${esc(p.cover)}" alt="" loading="lazy">`:`<div class="pav ${CC[p.id%5]}">${esc((p.title||'?')[0])}</div>`}<div class="pbody"><h3 class="pt">${esc(p.title)}</h3><p class="psum">${esc(p.summary||'')}</p><div class="pmeta"><span>${D(p.ts)}</span><span class="dot-sep">·</span><span>${p.views} 阅读</span></div></div></article>`).join('')}</section>`:'';
+  // ⑦ 相册
+  const galHtml=(u.gallery||[]).length?`<section class="u-gal-sec"><b class="u-sec-t">相册</b><div class="u-gal">${u.gallery.map(g=>`<a href="${esc(safe(g))}" target="_blank" rel="noopener"><img src="${esc(safe(g))}" alt="" loading="lazy"></a>`).join('')}</div></section>`:'';
+  const tabs={posts:d.posts,comments:d.comments,favs:d.favs,acts:d.activity||[]};
   const drawTab=k=>{
     if(k=='posts')return (tabs.posts.list||[]).map(p=>`<article class="post" data-id="${p.id}" tabindex="0">${p.cover?`<img class="pcov" src="${esc(p.cover)}" alt="" loading="lazy">`:`<div class="pav ${CC[p.id%5]}">${esc((p.title||'?')[0])}</div>`}<div class="pbody"><h3 class="pt">${esc(p.title)}</h3><p class="psum">${esc(p.summary||'')}</p><div class="pmeta"><span>${D(p.ts)}</span><span class="dot-sep">·</span><span>${p.views} 阅读</span></div></div></article>`).join('')||'<p class="muted" style="padding:14px">还没有文章。</p>';
     if(k=='comments')return (tabs.comments.list||[]).map(c=>`<div class="cm"><b><a href="#/p/${c.pid}" style="color:var(--ac-h)">${esc(c.title)}</a></b><div>${esc(c.body)}</div><small class="muted">${D(c.ts)}</small></div>`).join('')||'<p class="muted" style="padding:14px">还没有评论。</p>';
+    if(k=='acts')return tabs.acts.length?`<div class="u-acts">${tabs.acts.map(a=>`<div class="u-act"><span class="t">${D(a.ts)}</span><span>${a.type=='post'?'发布了文章':'评论了'} <a href="#/p/${a.type=='post'?a.id:a.pid}">${esc(a.title||'')}</a></span></div>`).join('')}</div>`:'<p class="muted" style="padding:14px">暂无动态。</p>';
     return (tabs.favs.list||[]).map(p=>`<article class="post" data-id="${p.pid}" tabindex="0"><div class="pav ${CC[p.pid%5]}">${esc((p.title||'?')[0])}</div><div class="pbody"><h3 class="pt">${esc(p.title)}</h3><div class="pmeta"><span>${D(p.ts)}</span></div></div></article>`).join('')||'<p class="muted" style="padding:14px">还没有收藏。</p>';
   };
+  // ⑧ 留言板（allow_msg=0 只读；登录可发；页主/留言人可删）
+  const mlist=(d.msgs&&d.msgs.list)||[];
+  const msgItem=m=>{
+    const del=(me&&(me.id==m.uid||me.id==u.id||me.role!='user'))?`<button class="btn d sm" type="button" data-del="${m.id}">删除</button>`:'';
+    return `<div class="msg-i"><div class="mchip"><a href="#/u/${esc(m.name)}">@${esc(m.name)}</a></div><div class="msg-b">${esc(m.body)}</div><div class="msg-m"><small class="muted">${D(m.ts)}</small>${del}</div></div>`;
+  };
+  const msgHtml=`<section class="u-msgs"><b class="u-sec-t">留言板 <small class="muted">${(d.msgs&&d.msgs.total)||0} 条</small></b>
+  ${u.allow_msg?(me?`<div class="msg-form"><textarea id="msg-b" rows="3" maxlength="1000" placeholder="说点什么…（≤1000 字）"></textarea><button class="btn p" type="button" id="msg-send">发布</button></div>`:'<p class="muted">登录后可留言。</p>'):'<p class="muted">主人已关闭主页留言。</p>'}
+  <div id="msg-list">${mlist.map(msgItem).join('')||'<p class="muted" style="margin:8px 0">还没有留言，来坐沙发。</p>'}</div></section>`;
   $('#app').innerHTML=`<aside class="side"><a href="#/">← 返回列表</a><a href="#/cols">专栏</a><a href="#/board">留言板</a></aside><div class="art"><main>${banner}
-  <div class="u-head"><div class="u-row">${av}<div><h1 style="margin:0">${esc(u.nickname||u.name)}${roleLabel}${own?' <button class="btn-line sm" id="hp-edit-btn">编辑主页</button>':''}</h1><p class="muted" style="margin:4px 0 0">${esc(u.sign||'这个人很懒，什么都没写')}</p><p class="muted" style="margin:2px 0 0;font-size:12px">@${esc(u.name)} · 加入于 ${D(u.ts)}</p></div></div></div>
-  ${skillsHtml}${linksHtml}${bioHtml}
-  <div class="tab-bar"><button data-t="posts" class="on">文章 ${tabs.posts.total}</button><button data-t="comments">评论 ${tabs.comments.total}</button><button data-t="favs">收藏 ${tabs.favs.total}</button></div>
-  <div id="u-tab">${drawTab('posts')}</div><div id="hp-edit"></div></main></div>`;
+  <div class="u-hwrap${themeCls}"><div class="u-head"><div class="u-row">${av}<div><h1 style="margin:0">${esc(u.nickname||u.name)}${roleLabel}${own?' <button class="btn-line sm" id="hp-edit-btn">编辑主页</button>':''}</h1><p class="muted" style="margin:4px 0 0">${esc(u.sign||'这个人很懒，什么都没写')}</p><p class="muted" style="margin:2px 0 0;font-size:12px">@${esc(u.name)} · 加入于 ${D(u.ts)}</p></div></div></div>
+  ${badgesHtml}${skillsHtml}${linksHtml}</div>
+  ${bioHtml}${featHtml}${galHtml}
+  <div class="tab-bar"><button data-t="posts" class="on">文章 ${tabs.posts.total}</button><button data-t="comments">评论 ${tabs.comments.total}</button>${u.show_activity?'<button data-t="acts">动态</button>':''}<button data-t="favs">收藏 ${tabs.favs.total}</button></div>
+  <div id="u-tab">${drawTab('posts')}</div>${msgHtml}<div id="hp-edit"></div></main></div>`;
   $('#app').classList.remove('solo');
-  setMeta(u.nickname||u.name,u.sign||'','');
+  // ⑥ 分享卡片文案（自定义标题/描述，回退昵称/签名）
+  setMeta(u.share_title||u.nickname||u.name,u.share_desc||u.sign||'',u.avatar||u.banner||'');
   const bindPosts=()=>document.querySelectorAll('#u-tab .post').forEach(el=>el.onclick=()=>location.hash='#/p/'+el.dataset.id);
   document.querySelectorAll('.tab-bar button').forEach(b=>b.onclick=()=>{
     document.querySelectorAll('.tab-bar button').forEach(x=>x.classList.remove('on'));
@@ -386,22 +424,80 @@ async function userPage(name){
   bindPosts();
   if(own)$('#hp-edit-btn').onclick=()=>hpEdit(u,name);
   if(u.bio)enhanceMd($('.u-bio'));
+  // ⑧ 留言交互
+  const sendBtn=$('#msg-send');
+  if(sendBtn)sendBtn.onclick=async()=>{
+    const b=$('#msg-b').value.trim();if(!b)return toast('留言不能为空');
+    try{await api('u/'+encodeURIComponent(name)+'/msg','POST',{body:b});toast('已发布');userPage(name)}catch(x){toast(x)}
+  };
+  document.querySelectorAll('#msg-list [data-del]').forEach(el=>el.onclick=async()=>{
+    if(!confirm('删除这条留言？'))return;
+    try{await api('home_msgs/'+el.dataset.del,'DELETE');userPage(name)}catch(x){toast(x)}
+  });
+  // ② 公告弹窗（访客与主人都弹一次；内容变更后重弹）
+  if(u.notice)showNotice(u);
 }
-// ---- 我的主页编辑面板（自有域：/api/me/profile + /api/me/homepage；横幅上传即时、随保存落库） ----
-function hpEdit(u,name){
+// ---- 我的主页编辑面板（自有域：/api/me/profile + /api/me/homepage；②二期 8 项全量可编） ----
+async function hpEdit(u,name){
   const box=$('#hp-edit');if(!box)return;
-  let hpBanner=u.banner||'';
+  let hpBanner=u.banner||'',hpTheme=u.theme||'rose';
+  let hpGal=(u.gallery||[]).slice();
   const lkRows=ls=>ls.map((l,i)=>`<div class="hp-link-row" data-i="${i}"><input class="lk-t" placeholder="名称（≤40 字）" value="${esc(l.t)}" style="width:120px"><input class="lk-u" placeholder="https://…" value="${esc(l.u)}" style="flex:1;min-width:120px"><button class="btn d" type="button" data-rm="${i}">删除</button></div>`).join('');
   const links=(u.links||[]).map(l=>({t:l.t||'',u:l.u||''}));
+  // ① 精选代表作挑选器（仅自己的已发布文章可勾，≤5）
+  let mine=[];
+  try{mine=(await api('me/posts')).filter(p=>p.status=='pub')}catch(x){/* 拉取失败可稍后重开面板 */}
+  const featSet=new Set((u.featured||[]).map(x=>+x));
+  const featRows=mine.map(p=>`<label class="hp-feat-i"><input type="checkbox" data-fid="${p.id}" ${featSet.has(+p.id)?'checked':''}> <span>${esc(p.title)}</span> <small class="muted">${D(p.ts)}</small></label>`).join('')||'<p class="muted">暂无已发布文章。</p>';
+  // ④ 主题色 5 预设
+  const THS=[['rose','梅粉','#e56a8f'],['indigo','靛青','#5b6ee1'],['jade','松绿','#2e9e7c'],['amber','琥珀','#c98a2b'],['violet','紫罗兰','#9b5fc0']];
+  const swBtns=THS.map(([k,l,c])=>`<button type="button" class="hp-sw${hpTheme==k?' on':''}" data-th="${k}" style="--sw:${c}">${l}</button>`).join('');
   box.innerHTML=`<div class="card hp-edit"><b>编辑我的主页</b>
   <p><input id="hp-nick" placeholder="昵称（≤32 字）" value="${esc(u.nickname||'')}"></p>
   <p><input id="hp-sign" placeholder="签名（≤200 字）" value="${esc(u.sign||'')}"></p>
-  <p><textarea id="hp-bio" rows="5" maxlength="5000" placeholder="个人简介 / 公告（支持 Markdown，≤5000 字）">${esc(u.bio||'')}</textarea></p>
+  <p><textarea id="hp-bio" rows="5" maxlength="5000" placeholder="个人简介（支持 Markdown，≤5000 字）">${esc(u.bio||'')}</textarea></p>
   <p><input id="hp-skills" placeholder="兴趣 / 技能标签，用逗号分隔（最多 15 个）" value="${esc(u.skills||'')}"></p>
   <div class="hp-sec"><b>封面横幅</b><p class="muted" style="font-size:12px;margin:4px 0">建议宽幅图片，≤2MB；上传后随「保存」生效</p><p><label class="btn">上传横幅<input id="hp-banner-f" type="file" accept=".png,.jpg,.jpeg,.gif,.webp" hidden></label> <button class="btn" type="button" id="hp-banner-rm">移除横幅</button> <span class="muted" id="hp-banner-st" style="font-size:12px">${hpBanner?'已设置':'未设置'}</span></p></div>
   <div class="hp-sec"><b>自定义链接（最多 10 条）</b><div id="hp-links">${lkRows(links)}</div><p><button class="btn" type="button" id="hp-link-add">+ 加一条</button></p></div>
+  <div class="hp-sec"><b>精选代表作（最多 5 篇）</b><div id="hp-feat">${featRows}</div></div>
+  <div class="hp-sec"><b>主页公告弹窗</b><p class="muted" style="font-size:12px;margin:4px 0">访客打开主页时弹窗展示，点「我已了解」关闭；内容修改后会重新弹出</p>
+   <p><textarea id="hp-notice" rows="3" maxlength="1000" placeholder="公告内容（支持 Markdown，≤1000 字）">${esc(u.notice||'')}</textarea></p>
+   <p><button class="btn" type="button" id="hp-notice-pv">预览弹窗</button></p></div>
+  <div class="hp-sec"><b>主页主题色（仅作用于头部）</b><p class="hp-sw-row" id="hp-themes">${swBtns}</p></div>
+  <div class="hp-sec"><b>分享卡片文案</b><p class="muted" style="font-size:12px;margin:4px 0">分享主页链接时的标题/描述（留空回退昵称/签名）</p>
+   <p><input id="hp-share-t" maxlength="100" placeholder="分享标题（≤100 字）" value="${esc(u.share_title||'')}"></p>
+   <p><input id="hp-share-d" maxlength="200" placeholder="分享描述（≤200 字）" value="${esc(u.share_desc||'')}"></p></div>
+  <div class="hp-sec"><b>相册（最多 9 张）</b><p class="hp-gal-edit" id="hp-gal"></p>
+   <p><label class="btn">上传图片<input id="hp-gal-f" type="file" accept=".png,.jpg,.jpeg,.gif,.webp" hidden></label></p></div>
+  <div class="hp-sec"><label class="hp-tog"><input type="checkbox" id="hp-act" ${u.show_activity?'checked':''}> 公开最近动态（发文/评论时间线）</label>
+   <label class="hp-tog"><input type="checkbox" id="hp-msg" ${u.allow_msg?'checked':''}> 允许他人在我的主页留言</label></div>
   <p style="margin-top:14px"><button class="btn p" id="hp-save">保存</button> <button class="btn" type="button" id="hp-cancel">收起</button></p></div>`;
   box.scrollIntoView({behavior:'smooth',block:'nearest'});
+  const drawGal=()=>{
+    $('#hp-gal').innerHTML=hpGal.map((g,i)=>`<span class="hp-gi"><img src="${esc(safe(g))}" alt=""><button class="btn d sm" type="button" data-grm="${i}" title="移除">×</button></span>`).join('')||'<span class="muted" style="font-size:12px">未上传</span>';
+  };
+  drawGal();
+  $('#hp-gal').onclick=e=>{
+    const rm=e.target.closest('[data-grm]');
+    if(rm){hpGal.splice(+rm.dataset.grm,1);drawGal()}
+  };
+  $('#hp-gal-f').onchange=async e=>{
+    const f=e.target.files[0];if(!f)return;e.target.value='';
+    if(hpGal.length>=9)return toast('相册最多 9 张');
+    try{
+      const r=await fetch('/api/me/gallery?name='+encodeURIComponent(f.name),{method:'POST',body:f});
+      const dd=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(dd.err||'上传失败');
+      hpGal.push(dd.url);drawGal();toast('已上传，随「保存」生效');
+    }catch(x){toast(x)}
+  };
+  $('#hp-themes').onclick=e=>{
+    const b=e.target.closest('[data-th]');if(!b)return;
+    hpTheme=b.dataset.th;
+    document.querySelectorAll('#hp-themes .hp-sw').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+  };
+  $('#hp-notice-pv').onclick=()=>showNotice({id:'pv',notice:$('#hp-notice').value},true);
   $('#hp-links').onclick=e=>{
     const rm=e.target.closest('[data-rm]');
     if(rm){const arr=collectLinks();arr.splice(+rm.dataset.rm,1);$('#hp-links').innerHTML=lkRows(arr);return}
@@ -425,8 +521,13 @@ function hpEdit(u,name){
   $('#hp-cancel').onclick=()=>{box.innerHTML=''};
   $('#hp-save').onclick=async()=>{
     try{
+      const feats=[...document.querySelectorAll('#hp-feat input:checked')].map(x=>+x.dataset.fid);
+      if(feats.length>5)return toast('精选代表作最多 5 篇');
       await api('me/profile','POST',{nickname:$('#hp-nick').value,sign:$('#hp-sign').value});
-      await api('me/homepage','POST',{bio:$('#hp-bio').value,banner:hpBanner,skills:$('#hp-skills').value,links:collectLinks()});
+      await api('me/homepage','POST',{bio:$('#hp-bio').value,banner:hpBanner,skills:$('#hp-skills').value,links:collectLinks(),
+        notice:$('#hp-notice').value,theme:hpTheme,featured:feats,
+        share_title:$('#hp-share-t').value,share_desc:$('#hp-share-d').value,
+        show_activity:$('#hp-act').checked?1:0,allow_msg:$('#hp-msg').checked?1:0,gallery:hpGal});
       toast('已保存');await init();userPage(name);
     }catch(x){toast(x)}
   };

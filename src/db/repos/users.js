@@ -10,7 +10,7 @@ const createAdmin=({email,pw,ts})=>q("INSERT INTO users(name,email,pw,role,verif
 const hasAny=async()=>!!await q1('SELECT 1 FROM users');
 const findByLogin=id=>q1('SELECT * FROM users WHERE LOWER(name)=? OR email=?',[id.toLowerCase(),id.toLowerCase()]);
 const findByEmail=m=>q1('SELECT * FROM users WHERE email=?',[m]);
-const findByName=n=>q1('SELECT id,name,nickname,avatar,sign,bio,banner,links,skills,role,ts FROM users WHERE name=?',[n]);
+const findByName=n=>q1('SELECT id,name,nickname,avatar,sign,bio,banner,links,skills,featured,notice,theme,show_activity,share_title,share_desc,gallery,allow_msg,role,ts FROM users WHERE name=?',[n]);
 const findFirstAdmin=()=>q1("SELECT id FROM users WHERE role='admin' ORDER BY id LIMIT 1");
 const findById=id=>q1('SELECT id,name,nickname,avatar,sign,role,email,verified,ts FROM users WHERE id=?',[id]);
 const findUnverified=id=>q1('SELECT * FROM users WHERE (LOWER(name)=? OR email=?) AND NOT verified',[id.toLowerCase(),id.toLowerCase()]);
@@ -19,7 +19,7 @@ const setPasswordAndVerified=(pw,id)=>q('UPDATE users SET pw=?,verified=1 WHERE 
 const setPassword=(pw,id)=>q('UPDATE users SET pw=? WHERE id=?',[pw,id]);
 const setEmailVerified=(email,id)=>q('UPDATE users SET email=?,verified=1 WHERE id=?',[email,id]);
 const setProfile=({nickname,sign,id})=>q('UPDATE users SET nickname=?,sign=? WHERE id=?',[nickname,sign,id]);
-const setHomepage=({bio,banner,links,skills,id})=>q('UPDATE users SET bio=?,banner=?,links=?,skills=? WHERE id=?',[bio,banner,links,skills,id]);
+const setHomepage=({bio,banner,links,skills,featured,notice,theme,show_activity,share_title,share_desc,gallery,allow_msg,id})=>q('UPDATE users SET bio=?,banner=?,links=?,skills=?,featured=?,notice=?,theme=?,show_activity=?,share_title=?,share_desc=?,gallery=?,allow_msg=? WHERE id=?',[bio,banner,links,skills,featured,notice,theme,show_activity,share_title,share_desc,gallery,allow_msg,id]);
 const setAvatar=(avatar,id)=>q('UPDATE users SET avatar=? WHERE id=?',[avatar,id]);
 const setBanner=(banner,id)=>q('UPDATE users SET banner=? WHERE id=?',[banner,id]);
 const emailExists=async email=>!!await q1('SELECT 1 FROM users WHERE email=?',[email]);

@@ -1182,5 +1182,63 @@ html{scroll-padding-top:calc(var(--bar-h) + 12px)}
 .col-card .muted{font-size:12px}
 @media(max-width:560px){.col-grid{grid-template-columns:1fr}}
 
+/* ═══ V9 · 主页二期：公告弹窗/徽章/精选/相册/动态/留言板/主题色（仅用变量，E4 之前插入） ═══ */
+/* ④ 主题色：5 预设，仅作用于主页头部（u-hwrap 子树局部覆盖 --ac 系） */
+.u-hwrap{margin:14px 0 0}
+.u-hwrap.th-rose{--ac:#e56a8f;--ac-h:#cf5378;--ac-bg:rgba(229,106,143,.10);--ac-bg-2:rgba(229,106,143,.06);--on-ac:#33121d}
+.u-hwrap.th-indigo{--ac:#5b6ee1;--ac-h:#4a5cd0;--ac-bg:rgba(91,110,225,.10);--ac-bg-2:rgba(91,110,225,.06);--on-ac:#fff}
+.u-hwrap.th-jade{--ac:#2e9e7c;--ac-h:#248a6b;--ac-bg:rgba(46,158,124,.10);--ac-bg-2:rgba(46,158,124,.06);--on-ac:#fff}
+.u-hwrap.th-amber{--ac:#c98a2b;--ac-h:#b47a22;--ac-bg:rgba(201,138,43,.12);--ac-bg-2:rgba(201,138,43,.07);--on-ac:#33230a}
+.u-hwrap.th-violet{--ac:#9b5fc0;--ac-h:#8749b0;--ac-bg:rgba(155,95,192,.10);--ac-bg-2:rgba(155,95,192,.06);--on-ac:#fff}
+[data-theme=dark] .u-hwrap.th-rose{--ac:#ee8aac;--ac-h:#f3a3bd;--on-ac:#2c1a20}
+[data-theme=dark] .u-hwrap.th-indigo{--ac:#8b9aef;--ac-h:#a3aef5;--on-ac:#1a1e3a}
+[data-theme=dark] .u-hwrap.th-jade{--ac:#5cc9a5;--ac-h:#78d4b6;--on-ac:#122c22}
+[data-theme=dark] .u-hwrap.th-amber{--ac:#e0b054;--ac-h:#e8bf74;--on-ac:#33230a}
+[data-theme=dark] .u-hwrap.th-violet{--ac:#c48ae0;--ac-h:#d2a2e9;--on-ac:#2c1638}
+/* ③ 成就徽章 */
+.u-badges{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.ub{display:inline-flex;align-items:center;gap:5px;height:27px;padding:0 11px;border-radius:999px;
+  background:var(--ac-bg);color:var(--ac-h);font-size:12px;border:1px solid var(--line-2)}
+.ub svg{flex:0 0 auto}
+/* ① 精选代表作 / ⑦ 相册 */
+.u-sec-t{display:block;margin:22px 0 10px;font-size:15px}
+.u-sec-t .muted{font-size:12px;font-weight:400}
+.u-feat .post{margin-bottom:8px}
+.u-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.u-gal a{display:block;aspect-ratio:1;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--surface)}
+.u-gal img{width:100%;height:100%;object-fit:cover;display:block}
+/* ⑤ 动态时间线 */
+.u-acts{display:flex;flex-direction:column;gap:2px}
+.u-act{display:flex;gap:10px;align-items:baseline;padding:9px 12px;border-radius:8px}
+.u-act:hover{background:var(--ac-bg-2)}
+.u-act .t{flex:0 0 46px;font-size:11.5px;color:var(--m-2)}
+.u-act a{color:var(--ac-h)}
+/* ⑧ 主页留言板 */
+.u-msgs{margin:24px 0 0}
+.msg-form{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.msg-form textarea{width:100%;resize:vertical}
+.msg-form .btn{align-self:flex-end}
+.msg-i{display:flex;flex-direction:column;gap:5px;padding:10px 12px;border:1px solid var(--line-2);border-radius:10px;margin:8px 0;background:var(--surface-2)}
+.msg-i .msg-b{word-break:break-word;line-height:1.65}
+.msg-m{display:flex;justify-content:space-between;align-items:center}
+/* ② 公告弹窗（唯一可点击项=「我已了解」） */
+.n-mask{position:fixed;inset:0;z-index:200;background:rgba(20,14,10,.5);display:flex;align-items:center;justify-content:center;padding:20px}
+.n-card{width:min(440px,100%);max-height:72vh;overflow:auto;background:var(--surface);border:1px solid var(--line);
+  border-radius:14px;padding:22px;box-shadow:var(--sh-3)}
+.n-body{margin:0 0 16px}
+.n-ok{width:100%;justify-content:center}
+/* 编辑面板增量 */
+.hp-sw-row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.hp-sw{height:31px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-size:12.5px;display:inline-flex;align-items:center}
+.hp-sw::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--sw);margin-right:7px}
+.hp-sw.on{border-color:var(--sw);background:var(--ac-bg-2);font-weight:600}
+.hp-feat-i{display:flex;gap:8px;align-items:center;padding:4px 0;font-size:13px;cursor:pointer}
+.hp-feat-i .muted{margin-left:auto;font-size:11.5px}
+.hp-gal-edit{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.hp-gi{position:relative;width:72px;height:72px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.hp-gi img{width:100%;height:100%;object-fit:cover;display:block}
+.hp-gi button{position:absolute;top:3px;right:3px;height:20px;line-height:1;padding:0 6px;border-radius:6px}
+.hp-tog{display:flex;align-items:center;gap:8px;font-size:13px;padding:5px 0;cursor:pointer}
+
 /* ═══ E4 · 按下反馈提速（必须置于样式表最末才能同特异性胜出） ═══ */
 button:active,a:active{transition-duration:.06s}

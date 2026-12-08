@@ -57,6 +57,10 @@ const recent=limit=>q('SELECT id,title,summary,ts FROM posts WHERE status=\'pub\
 // 个人主页：最近文章（仅公开）
 const listByUser=(uid,limit)=>q('SELECT p.id,p.title,p.tags,p.summary,p.cover,p.ts,p.views,(SELECT COUNT(*) FROM favs WHERE pid=p.id) fav,COALESCE(u.nickname,u.name) author FROM posts p LEFT JOIN users u ON u.id=p.uid WHERE p.uid=? AND p.status=\'pub\' ORDER BY p.ts DESC LIMIT ?',[uid,limit]);
 const countByUser=async uid=>(await q1('SELECT COUNT(*) n FROM posts WHERE uid=? AND status=\'pub\'',[uid])).n;
+// 个人主页：自有文章轻量清单（精选代表作挑选器；含草稿便于作者勾选后端再校验 pub）
+const listMine=(uid,limit)=>q('SELECT id,title,status,ts FROM posts WHERE uid=? ORDER BY ts DESC LIMIT ?',[uid,limit]);
+// 精选代表作：按入参顺序回查（仅自己的已发布文章；失效项自然过滤）
+const listFeatured=(uid,ids)=>ids.length?q(`SELECT id,title,summary,cover,ts,views FROM posts WHERE uid=? AND status=\'pub\' AND id IN (${ids.map(()=>'?').join(',')}) ORDER BY FIELD(id,${ids.map(()=>'?').join(',')})`,[uid,...ids,...ids]):Promise.resolve([]);
 // 专栏上下篇
 const neighbor=(column_id,ts,dir)=>q(`SELECT id,title FROM posts WHERE column_id=? AND status=\'pub\' AND ts ${dir?'>' :'<'} ? ORDER BY ts ${dir?'ASC':'DESC'} LIMIT 1`,[column_id,ts]);
-module.exports={list,count,listPage,getVisible,getAny,incViews,getMeta,stats,viewsToday,hot,latest,create,update,remove,togglePin,hasAny,seed,restoreContent,related,recent,neighbor,listByUser,countByUser};
+module.exports={list,count,listPage,getVisible,getAny,incViews,getMeta,stats,viewsToday,hot,latest,create,update,remove,togglePin,hasAny,seed,restoreContent,related,recent,neighbor,listByUser,countByUser,listMine,listFeatured};
