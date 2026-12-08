@@ -211,7 +211,7 @@ async function post(id,re,hlCid){const p=await api('posts/'+id+(re?'?nv=1':''));
  const col=p.column?`<div class="col-mini" style="margin-bottom:10px"><div class="box-h" style="margin-bottom:6px"><span class="dot"></span>本专栏 · <a href="#/c/${p.column.id}" style="color:var(--ac-h)">${esc(p.column.name)}</a></div></div>`:'';
  const pn=p.column?`<div class="pn-nav">${p.prev?`<a href="#/p/${p.prev.id}">← ${esc(p.prev.title)}</a>`:'<span></span>'}${p.next?`<a href="#/p/${p.next.id}">${esc(p.next.title)} →</a>`:'<span></span>'}</div>`:'';
  const sideNav=`<aside class="side"><a href="#/">← 返回列表</a><a href="#/fav">我的收藏</a><a href="#/board">留言板</a><a href="#/cols">专栏</a>${p.column?`<a href="#/c/${p.column.id}">专栏：${esc(p.column.name)}</a>`:''}${(me&&(me.role!='user'||me.id==p.uid))?'<a href="#" id="rev-open">修订历史</a>':''}</aside>`;
- $('#app').innerHTML=sideNav+`<div class="art"><main><h1>${esc(p.title)}</h1><div class="mt">${authorHtml}<span>${D(p.ts)}</span><span>${p.views} 阅读</span><span>约 ${Math.max(1,Math.round(String(p.body||'').length/400))} 分钟读完</span></div><div style="margin-top:12px">${T(p.tags)}</div><div class="md" id="md">${md(p.body)}</div><div id="rev-box"></div><div id="rel-box"></div><div style="margin:24px 0 0;padding-top:16px;border-top:1px solid var(--line-2)"><button class="btn ${p.fav?'p':''}" id="fv">${p.fav?'★ 已收藏':'☆ 收藏'} ${p.favs}</button></div>${(SITE.wxpay||SITE.alipay)?`<div class="sponsor-inline"><span>这篇内容对你有帮助？</span><div>${SITE.wxpay?`<button class="sponsor-btn wx sm" onclick="showQr('wxpay')">💬 微信赞助</button>`:''}${SITE.alipay?`<button class="sponsor-btn al sm" onclick="showQr('alipay')">🅰️ 支付宝</button>`:''}</div></div>`:''}<h3 style="margin:24px 0 8px;font-size:15px">评论 ${p.comments.length}</h3><div id="cmt-list">${renderComments(p.comments,me,id)}</div>${me?`<div style="margin-top:16px" class="mention-wrap"><textarea id="cb" rows="3" maxlength="1000" placeholder="写下你的想法，可用 @提及 他人（最多 5 人）"></textarea><div id="mdd"></div><p style="margin:8px 0 0"><button class="btn p" id="cs">发表评论</button> <span class="muted" id="mcnt" style="font-size:12px"></span></p></div>`:'<p style="margin-top:16px"><button class="btn p" onclick="login()">登录后评论</button></p>'}</main><aside class="toc" id="toc"></aside></div>`;
+ $('#app').innerHTML=sideNav+`<div class="art"><main><h1>${esc(p.title)}</h1><div class="mt">${authorHtml}<span>${D(p.ts)}</span><span>${p.views} 阅读</span><span>约 ${Math.max(1,Math.round(String(p.body||'').length/400))} 分钟读完</span></div><div style="margin-top:12px">${T(p.tags)}</div><div class="md" id="md">${md(p.body)}</div><div id="rev-box"></div><div id="rel-box"></div><div style="margin:24px 0 0;padding-top:16px;border-top:1px solid var(--line-2)"><button class="btn ${p.fav?'p':''}" id="fv">${p.fav?'★ 已收藏':'☆ 收藏'} ${p.favs}</button></div>${(SITE.wxpay||SITE.alipay)?`<div class="sponsor-inline"><span>这篇内容对你有帮助？</span><div>${SITE.wxpay?`<button class="sponsor-btn wx sm" onclick="showQr('wxpay')">💬 微信赞助</button>`:''}${SITE.alipay?`<button class="sponsor-btn al sm" onclick="showQr('alipay')">🅰️ 支付宝</button>`:''}</div></div>`:''}<h3 style="margin:24px 0 8px;font-size:15px">评论 ${p.comments.length}</h3><div id="cmt-list">${renderComments(p.comments,me,id)}</div>${me?`<div style="margin-top:16px" class="mention-wrap"><textarea id="cb" rows="3" maxlength="1000" placeholder="写下你的想法，可用 @提及 他人（最多 5 人）"></textarea><div id="mdd"></div><div class="hp-btn-row"><button class="btn p" id="cs">发表评论</button><span class="muted" id="mcnt" style="font-size:12px"></span></div></div>`:'<p style="margin-top:16px"><button class="btn p" onclick="login()">登录后评论</button></p>'}</main><aside class="toc" id="toc"></aside></div>`;
  $('#app').classList.remove('solo');
  enhanceMd($('#md'));
  // TOC（id=sec-N）+ ≤880px 浮动「目录」按钮抽屉
@@ -442,7 +442,7 @@ async function hpEdit(u,name){
   const box=$('#hp-edit');if(!box)return;
   let hpBanner=u.banner||'',hpTheme=u.theme||'rose';
   let hpGal=(u.gallery||[]).slice();
-  const lkRows=ls=>ls.map((l,i)=>`<div class="hp-link-row" data-i="${i}"><input class="lk-t" placeholder="名称（≤40 字）" value="${esc(l.t)}" style="width:120px"><input class="lk-u" placeholder="https://…" value="${esc(l.u)}" style="flex:1;min-width:120px"><button class="btn d" type="button" data-rm="${i}">删除</button></div>`).join('');
+  const lkRows=ls=>ls.map((l,i)=>`<div class="hp-link-row" data-i="${i}"><input class="lk-t" placeholder="名称（≤40 字）" value="${esc(l.t)}"><input class="lk-u" placeholder="https://…" value="${esc(l.u)}"><button class="btn d sm" type="button" data-rm="${i}">删除</button></div>`).join('');
   const links=(u.links||[]).map(l=>({t:l.t||'',u:l.u||''}));
   // ① 精选代表作挑选器（仅自己的已发布文章可勾，≤5）
   let mine=[];
@@ -457,21 +457,21 @@ async function hpEdit(u,name){
   <p><input id="hp-sign" placeholder="签名（≤200 字）" value="${esc(u.sign||'')}"></p>
   <p><textarea id="hp-bio" rows="5" maxlength="5000" placeholder="个人简介（支持 Markdown，≤5000 字）">${esc(u.bio||'')}</textarea></p>
   <p><input id="hp-skills" placeholder="兴趣 / 技能标签，用逗号分隔（最多 15 个）" value="${esc(u.skills||'')}"></p>
-  <div class="hp-sec"><b>封面横幅</b><p class="muted" style="font-size:12px;margin:4px 0">建议宽幅图片，≤2MB；上传后随「保存」生效</p><p><label class="btn">上传横幅<input id="hp-banner-f" type="file" accept=".png,.jpg,.jpeg,.gif,.webp" hidden></label> <button class="btn" type="button" id="hp-banner-rm">移除横幅</button> <span class="muted" id="hp-banner-st" style="font-size:12px">${hpBanner?'已设置':'未设置'}</span></p></div>
-  <div class="hp-sec"><b>自定义链接（最多 10 条）</b><div id="hp-links">${lkRows(links)}</div><p><button class="btn" type="button" id="hp-link-add">+ 加一条</button></p></div>
+  <div class="hp-sec"><b>封面横幅</b><p class="muted" style="font-size:12px;margin:4px 0">建议宽幅图片，≤2MB；上传后随「保存」生效</p><div class="hp-btn-row"><label class="btn">上传横幅<input id="hp-banner-f" type="file" accept=".png,.jpg,.jpeg,.gif,.webp"></label><button class="btn d" type="button" id="hp-banner-rm">移除横幅</button><span class="muted" id="hp-banner-st">${hpBanner?'已设置':'未设置'}</span></div></div>
+  <div class="hp-sec"><b>自定义链接（最多 10 条）</b><div id="hp-links">${lkRows(links)}</div><div class="hp-btn-row"><button class="btn" type="button" id="hp-link-add">+ 加一条</button></div></div>
   <div class="hp-sec"><b>精选代表作（最多 5 篇）</b><div id="hp-feat">${featRows}</div></div>
   <div class="hp-sec"><b>主页公告弹窗</b><p class="muted" style="font-size:12px;margin:4px 0">访客打开主页时弹窗展示，点「我已了解」关闭；内容修改后会重新弹出</p>
    <p><textarea id="hp-notice" rows="3" maxlength="1000" placeholder="公告内容（支持 Markdown，≤1000 字）">${esc(u.notice||'')}</textarea></p>
-   <p><button class="btn" type="button" id="hp-notice-pv">预览弹窗</button></p></div>
+   <div class="hp-btn-row"><button class="btn" type="button" id="hp-notice-pv">预览弹窗</button></div></div>
   <div class="hp-sec"><b>主页主题色（仅作用于头部）</b><p class="hp-sw-row" id="hp-themes">${swBtns}</p></div>
   <div class="hp-sec"><b>分享卡片文案</b><p class="muted" style="font-size:12px;margin:4px 0">分享主页链接时的标题/描述（留空回退昵称/签名）</p>
    <p><input id="hp-share-t" maxlength="100" placeholder="分享标题（≤100 字）" value="${esc(u.share_title||'')}"></p>
    <p><input id="hp-share-d" maxlength="200" placeholder="分享描述（≤200 字）" value="${esc(u.share_desc||'')}"></p></div>
   <div class="hp-sec"><b>相册（最多 9 张）</b><p class="hp-gal-edit" id="hp-gal"></p>
-   <p><label class="btn">上传图片<input id="hp-gal-f" type="file" accept=".png,.jpg,.jpeg,.gif,.webp" hidden></label></p></div>
+   <div class="hp-btn-row"><label class="btn">上传图片<input id="hp-gal-f" type="file" accept=".png,.jpg,.jpeg,.gif,.webp"></label></div></div>
   <div class="hp-sec"><label class="hp-tog"><input type="checkbox" id="hp-act" ${u.show_activity?'checked':''}> 公开最近动态（发文/评论时间线）</label>
    <label class="hp-tog"><input type="checkbox" id="hp-msg" ${u.allow_msg?'checked':''}> 允许他人在我的主页留言</label></div>
-  <p style="margin-top:14px"><button class="btn p" id="hp-save">保存</button> <button class="btn" type="button" id="hp-cancel">收起</button></p></div>`;
+  <div class="hp-btn-row" style="margin-top:16px"><button class="btn p" id="hp-save">保存</button><button class="btn" type="button" id="hp-cancel">收起</button></div></div>`;
   box.scrollIntoView({behavior:'smooth',block:'nearest'});
   const drawGal=()=>{
     $('#hp-gal').innerHTML=hpGal.map((g,i)=>`<span class="hp-gi"><img src="${esc(safe(g))}" alt=""><button class="btn d sm" type="button" data-grm="${i}" title="移除">×</button></span>`).join('')||'<span class="muted" style="font-size:12px">未上传</span>';
@@ -500,7 +500,7 @@ async function hpEdit(u,name){
   $('#hp-notice-pv').onclick=()=>showNotice({id:'pv',notice:$('#hp-notice').value},true);
   $('#hp-links').onclick=e=>{
     const rm=e.target.closest('[data-rm]');
-    if(rm){const arr=collectLinks();arr.splice(+rm.dataset.rm,1);$('#hp-links').innerHTML=lkRows(arr);return}
+    if(rm){if(!confirm('删除这条链接？'))return;const arr=collectLinks();arr.splice(+rm.dataset.rm,1);$('#hp-links').innerHTML=lkRows(arr);return}
   };
   const collectLinks=()=>[...document.querySelectorAll('#hp-links .hp-link-row')].map(r=>({t:r.querySelector('.lk-t').value.trim(),u:r.querySelector('.lk-u').value.trim()}));
   $('#hp-link-add').onclick=()=>{
@@ -591,7 +591,7 @@ async function boardPage(page,append){
   }
   $('#app').innerHTML=`<aside class="side"><a href="#/">← 返回列表</a><a href="#/about">关于我</a><a href="#/cols">专栏</a></aside><div class="art"><main>
    <div class="u-head"><h1>留言板</h1><p class="muted">想说的都可以写在这里，提交后经站长审核公开展示。</p></div>
-   ${me?`<div class="mention-wrap" style="margin-bottom:16px"><textarea id="mb" rows="3" maxlength="1000" placeholder="留言内容（支持 @提及，最多 5 人）"></textarea><div id="mdd"></div><p style="margin:8px 0 0"><button class="btn p" id="ms">发表留言</button> <span class="muted" style="font-size:12px">先审后发，通过后所有人可见</span></p></div>`:'<p style="margin-bottom:16px"><button class="btn p" onclick="login()">登录后留言</button></p>'}
+   ${me?`<div class="mention-wrap" style="margin-bottom:16px"><textarea id="mb" rows="3" maxlength="1000" placeholder="留言内容（支持 @提及，最多 5 人）"></textarea><div id="mdd"></div><div class="hp-btn-row"><button class="btn p" id="ms">发表留言</button><span class="muted">先审后发，通过后所有人可见</span></div></div>`:'<p style="margin-bottom:16px"><button class="btn p" onclick="login()">登录后留言</button></p>'}
    <div class="list-card" id="msg-list">${(d.list||[]).map(oneMsg).join('')||'<p class="muted" style="padding:20px">还没有留言。</p>'}</div>
    ${moreHtml(d)}
   </main></div>`;
@@ -627,7 +627,7 @@ function route(){
   if(h[0]=='v'){location.hash='#/';toast(a=='ok'?'邮箱验证成功，请登录':'验证链接无效或已过期，请登录后重发');if(a=='ok')login();return}
   showLoading();
   (h[0]=='p'?post(a,0,cId):h[0]=='t'?home(a):h[0]=='s'?home('',a):h[0]=='c'?columnPage(a,new URLSearchParams(qs).get('p')||1):h[0]=='cols'?colsPage():h[0]=='u'?userPage(a):h[0]=='reset'?reset(a):h[0]=='about'?aboutPage():h[0]=='board'?boardPage(1):h[0]=='fav'?(me?home('','',1):(login(),home())):h[0]=='hot'?home('','','',1):home()).catch(e=>{console.error('ROUTE-ERR:',e);renderErr(e);toast(e)})}
-async function reset(tk){$('#app').innerHTML='<div style="max-width:400px;margin:0 auto;padding:40px 0"><div class="card" style="padding:26px"><h2 style="margin:0 0 6px;font-size:19px">设置新密码</h2><p class="muted" style="margin:0 0 18px">请设置一个至少 8 位的新密码</p><p><input id="n1" type="password" placeholder="新密码（至少 8 位）"></p><p><input id="n2" type="password" placeholder="再输入一次"></p><p style="margin-top:16px"><button class="btn p" id="rb" style="width:100%">确认修改</button></p></div></div>';
+async function reset(tk){$('#app').innerHTML='<div style="max-width:400px;margin:0 auto;padding:40px 0"><div class="card" style="padding:26px"><h2 style="margin:0 0 6px;font-size:19px">设置新密码</h2><p class="muted" style="margin:0 0 18px">请设置一个至少 8 位的新密码</p><p><input id="n1" type="password" placeholder="新密码（至少 8 位）"></p><p><input id="n2" type="password" placeholder="再输入一次"></p><div class="hp-btn-row" style="margin-top:16px"><button class="btn p" id="rb">确认修改</button></div></div></div>';
  $('#app').classList.add('solo');
  $('#rb').onclick=async()=>{if($('#n1').value!=$('#n2').value)return toast('两次输入的密码不一致');try{await api('reset','POST',{token:tk,pw:$('#n1').value});toast('密码已修改，请重新登录');location.hash='#/';await init();login()}catch(e){toast(e)}}}
 document.onclick=e=>{const t=e.target.closest('.tag'),rk=e.target.closest('.rank .row'),c=e.target.closest('.post'),h=e.target.closest('[data-h]');
