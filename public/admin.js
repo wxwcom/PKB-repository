@@ -326,7 +326,8 @@ const linkEdit=(id,name,url,intro,sort)=>{
   document.getElementById('le-cancel').onclick=()=>document.getElementById('lk-edit').innerHTML='';
   document.getElementById('le-save').onclick=async()=>{try{await api('admin/links','POST',{id,name:v('le-n'),url:v('le-u'),intro:v('le-i'),sort:+v('le-s')||0});toast('已更新');settings()}catch(e){toast(e)}};
 };
-// ═══ 成员管理（含治理 UI：禁言档位/封禁 + 状态列） ═══
+// ═══ 成员管理（含治理 UI：禁言档位/封禁 + 状态列 + 搜索筛选） ═══
+let _usF={q:'',role:''};
 async function users(){const u=await api('admin/users');
  const muteTxt=x=>{
   if(x.banned)return '<span class="chip-st" style="color:var(--ad-red)">已封禁'+(x.ban_reason?'：'+esc(x.ban_reason):'')+'</span>';
@@ -346,7 +347,21 @@ async function users(){const u=await api('admin/users');
    +'<td>'+roleCell+'<td>'+muteTxt(x)+'<td>'+D(x.ts)+'<td style="white-space:nowrap">'+ops;
  };
  R('<div class="card" style="padding:16px;margin-bottom:16px"><b>添加成员</b><p style="display:flex;gap:10px;flex-wrap:wrap"><input id="nn" placeholder="用户名" style="width:180px"><input id="ne" placeholder="邮箱" style="width:200px"><input id="np" placeholder="初始密码（至少 8 位）" style="width:200px"><select id="nr" style="width:150px"><option value="mod">审核员<option value="user">普通用户</select><button class="btn p" id="na">添加</button></p><p class="muted">审核员：可审核评论/留言、发布和编辑文章，不能管理成员。</p></div>'
-  +'<div class="card" style="overflow:auto"><table class="tb"><tr><th>用户<th>角色<th>状态<th>注册<th style="width:260px">操作</tr>'+u.map(userRow).join('')+'</table></div>');
+  +'<div class="card" style="overflow:auto"><div class="us-bar"><input id="us-q" placeholder="搜索用户名 / 邮箱"><select id="us-role"><option value="">全部权限</option><option value="admin">站长</option><option value="mod">审核员</option><option value="user">普通用户</option></select><span class="muted" id="us-cnt"></span></div><table class="tb"><tr><th>用户<th>角色<th>状态<th>注册<th style="width:260px">操作</tr><tbody id="us-tb"></tbody></table></div>');
+ const paintUs=()=>{
+  const q=(_usF.q||'').toLowerCase();
+  const fs=u.filter(x=>{
+   if(_usF.role&&x.role!=_usF.role)return false;
+   if(q&&!(x.name||'').toLowerCase().includes(q)&&!(x.email||'').toLowerCase().includes(q))return false;
+   return true;
+  });
+  $('#us-tb').innerHTML=fs.map(userRow).join('')||'<tr><td colspan="5" class="muted" style="padding:18px;text-align:center">没有匹配的成员</td></tr>';
+  $('#us-cnt').textContent='匹配 '+fs.length+' / '+u.length+' 人';
+ };
+ paintUs();
+ $('#us-q').value=_usF.q||'';$('#us-role').value=_usF.role||'';
+ $('#us-q').oninput=e=>{_usF.q=e.target.value.trim();paintUs()};
+ $('#us-role').onchange=e=>{_usF.role=e.target.value;paintUs()};
  $('#na').onclick=async()=>{try{await api('admin/users','POST',{name:$('#nn').value,email:$('#ne').value,pw:$('#np').value,role:$('#nr').value});toast('已添加');users()}catch(e){toast(e)}}}
 // 禁言档位弹层：1/7/30 天/永久 + 原因
 const muteUi=(id,name)=>{

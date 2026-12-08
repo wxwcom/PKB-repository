@@ -1,6 +1,6 @@
 // posts 表 SQL 收口（T4/T5：作者/封面/专栏/分页/相关）
 const{q,q1}=require('../pool');
-const SELECT_LIST='SELECT p.id,p.title,p.tags,p.summary,p.status,p.views,p.pin,p.ts,p.uid,p.cover,p.column_id,(SELECT COUNT(*) FROM favs WHERE pid=p.id) fav,COALESCE(u.nickname,u.name) author,COALESCE(u.avatar,\'\') authorAvatar FROM posts p LEFT JOIN users u ON u.id=p.uid';
+const SELECT_LIST='SELECT p.id,p.title,p.tags,p.summary,p.status,p.views,p.pin,p.ts,p.uid,p.cover,p.column_id,c.name colName,(SELECT COUNT(*) FROM favs WHERE pid=p.id) fav,COALESCE(u.nickname,u.name) author,COALESCE(u.avatar,\'\') authorAvatar FROM posts p LEFT JOIN users u ON u.id=p.uid LEFT JOIN columns c ON c.id=p.column_id';
 // 详情专用：必须带 p.body/p.upd（GET /api/posts/:id 与后台编辑器依赖；缺 body 会导致文章页渲染崩溃、编辑器吞正文）
 const SELECT_DETAIL='SELECT p.*,COALESCE(u.nickname,u.name) author,COALESCE(u.avatar,\'\') authorAvatar,(SELECT COUNT(*) FROM favs WHERE pid=p.id) fav FROM posts p LEFT JOIN users u ON u.id=p.uid';
 // 列表：kw/tag 已由调用方 likeEsc 转义；不带 page 返回裸数组（契约不变）

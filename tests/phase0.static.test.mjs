@@ -470,3 +470,23 @@ test('Q11 主页二期回归锁：8 项列/home_msgs/公告弹窗/主题色/精�
   const css = read('public/app.css');
   assert.ok(css.includes('.u-hwrap.th-') && css.includes('.n-mask') && css.includes('.n-ok'), 'app.css 应含主题色与弹窗样式');
 });
+
+test('Q12 三改回归锁：专栏前台同步 / 成员搜索栏 / 留言板结构', () => {
+  const app = read('public/app.js');
+  const adm = read('public/admin.js');
+  const css = read('public/app.css');
+  const postsRepo = read('src/db/repos/posts.js');
+  // ① 专栏前台同步：列表 SQL 附专栏名 + 首页导航专栏组 + 文章卡专栏标识 + 点击委托
+  assert.ok(postsRepo.includes('c.name colName') && postsRepo.includes('LEFT JOIN columns c'), 'SELECT_LIST 应附专栏名（LEFT JOIN columns）');
+  assert.ok(!/SELECT_LIST='SELECT[^']*p\.body/.test(postsRepo), 'SELECT_LIST 不应携带 body（Q12 附专栏名后仍须守住）');
+  assert.ok(app.includes('COLS') && app.includes('grp-row') && app.includes('#/cols'), '首页导航应含专栏组（COLS/grp-row/#/cols）');
+  assert.ok(app.includes('col-tag') && app.includes('data-cid'), '文章卡应含专栏标识 col-tag');
+  assert.ok(/closest\('\.col-tag'\)/.test(app), '全局点击委托应处理 .col-tag（防落进 .post 分支）');
+  // ② 后台成员搜索栏：文本 + 权限筛选 + 匹配计数 + 状态跨重渲染保留
+  for (const id of ['us-q', 'us-role', 'us-cnt']) assert.ok(adm.includes(id), `admin.js 缺成员搜索 ${id}`);
+  assert.ok(adm.includes('paintUs') && adm.includes('_usF'), '成员筛选应即时过滤且状态跨重渲染保留');
+  // ③ 留言板 UI：头部行结构（chip+时间+删除右锚）+ 发布键归按钮组
+  assert.ok(app.includes('msg-hd') && app.includes('msg-del'), 'msgItem 应为头部行结构');
+  assert.ok(/msg-form[\s\S]{0,200}hp-btn-row[\s\S]{0,80}msg-send/.test(app), '留言发布键应包 .hp-btn-row');
+  assert.ok(css.includes('.msg-hd') && css.includes('.msg-del') && css.includes('.us-bar'), 'app.css 应含 .msg-hd/.msg-del/.us-bar');
+});

@@ -1,5 +1,5 @@
 // 前台应用脚本（T8/T12）：品牌闭环 / 渲染增强 / 阅读体验 / 留言板 / 点赞感谢
-let me,ALL,SITE={logo:null,name:null};
+let me,ALL,COLS,SITE={logo:null,name:null};
 const R=document.documentElement;
 // ---- 品牌：site_name/logo 一处配置全站生效（顶栏/标题/右栏/页脚/文档标题） ----
 const paintLogo=()=>{
@@ -116,7 +116,7 @@ function login(mode){const m=document.createElement('div');m.className='mask';do
  }catch(x){toast(x);if(x.verify){$('#rs').innerHTML='<a href="#" id="rl">没收到？重发验证邮件</a>';$('#rl').onclick=async e=>{e.preventDefault();await api('resend','POST',{id:v('un')});toast('验证邮件已重发，请查收')}}}};
  draw()}
 // ---- 首页/列表 ----
-async function home(tag,q,fav,hot){ALL=ALL||await api('posts');
+async function home(tag,q,fav,hot){ALL=ALL||await api('posts');COLS=COLS||await api('columns').catch(()=>[])||[];
  let ps;
  if(q)ps=await api('posts?'+new URLSearchParams({q}));
  else if(fav)ps=await api('posts?'+new URLSearchParams({fav:1}));
@@ -130,12 +130,14 @@ async function home(tag,q,fav,hot){ALL=ALL||await api('posts');
  const NAVT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.5V5a1.5 1.5 0 0 1 1.5-1.5h7.5L21 12l-8.5 8.5z"/><circle cx="8" cy="8" r="1.4"/></svg>';
  const NAVB='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 3z"/></svg>';
  const NAVA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/></svg>';
+ const NAVC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>';
  const nav=`<aside class="nav">
   <a href="#/" class="${!tag&&!fav&&!hot&&!q?'on':''}"><span class="ic">${NAVI}</span>首页</a>
   <a href="#/hot" class="${hot?'on':''}"><span class="ic">${NAVF}</span>热门</a>
   <a href="#/fav" class="${fav?'on':''}"><span class="ic">${NAVS}</span>我的收藏</a>
   <a href="#/board"><span class="ic">${NAVB}</span>留言板</a>
   <a href="#/about"><span class="ic">${NAVA}</span>关于我</a>
+  ${COLS.length?`<div class="grp-row"><div class="grp">专栏</div><a href="#/cols">全部</a></div>${COLS.map(c=>`<a href="#/c/${c.id}"><span class="ic">${NAVC}</span>${esc(c.name)}</a>`).join('')}`:''}
   ${tags.length?'<div class="grp">兴趣节点</div>':''}
   ${tags.map(t=>`<a href="#/t/${encodeURIComponent(t)}" class="${tag===t?'on':''}"><span class="ic">${NAVT}</span>${esc(t)}</a>`).join('')}
  </aside>`;
@@ -151,7 +153,7 @@ async function home(tag,q,fav,hot){ALL=ALL||await api('posts');
  const CC=['c1','c2','c3','c4','c5'];
  const posts=ps.map(p=>{const ch=(p.title||'?').trim()[0]||'?';
    const media=p.cover?`<img class="pcov" src="${esc(p.cover)}" alt="" loading="lazy">`:`<div class="pav ${CC[p.id%5]}">${esc(ch)}</div>`;
-   return `<article class="post ${p.pin?'pinned':''}" data-id="${p.id}" tabindex="0">${media}<div class="pbody"><h3 class="pt">${p.pin?'<span class="badge pin-b">📌 置顶</span>':''}${esc(p.title)}</h3><p class="psum">${esc(p.summary||'')}</p><div class="pmeta"><span class="node">${esc((p.tags||'').split(',')[0]||'文章')}</span>${(p.tags||'').split(',').filter(Boolean).slice(1).map(t=>`<span class="dot-sep">·</span><span class="tag" data-t="${esc(t)}" tabindex="0">${esc(t)}</span>`).join('')}<span class="dot-sep">·</span><span>${D(p.ts)}</span><span class="dot-sep">·</span><span>${p.views} 阅读</span>${p.author?`<span class="dot-sep">·</span>${authorChip(p)}`:''}</div></div><div class="preply"><span class="rcount ${p.fav>10?'hot':''}">♥ ${p.fav}</span></div></article>`}).join('');
+   return `<article class="post ${p.pin?'pinned':''}" data-id="${p.id}" tabindex="0">${media}<div class="pbody"><h3 class="pt">${p.pin?'<span class="badge pin-b">📌 置顶</span>':''}${esc(p.title)}</h3><p class="psum">${esc(p.summary||'')}</p><div class="pmeta"><span class="node">${esc((p.tags||'').split(',')[0]||'文章')}</span>${p.colName?`<a class="col-tag" href="#/c/${p.column_id}" data-cid="${p.column_id}">${esc(p.colName)}</a>`:''}${(p.tags||'').split(',').filter(Boolean).slice(1).map(t=>`<span class="dot-sep">·</span><span class="tag" data-t="${esc(t)}" tabindex="0">${esc(t)}</span>`).join('')}<span class="dot-sep">·</span><span>${D(p.ts)}</span><span class="dot-sep">·</span><span>${p.views} 阅读</span>${p.author?`<span class="dot-sep">·</span>${authorChip(p)}`:''}</div></div><div class="preply"><span class="rcount ${p.fav>10?'hot':''}">♥ ${p.fav}</span></div></article>`}).join('');
  const top=[...ALL].sort((a,b)=>b.views-a.views).slice(0,6);
  const rail=`<aside class="rail">
   <div class="box beam hover-lift"><div class="site">
@@ -399,11 +401,11 @@ async function userPage(name){
   // ⑧ 留言板（allow_msg=0 只读；登录可发；页主/留言人可删）
   const mlist=(d.msgs&&d.msgs.list)||[];
   const msgItem=m=>{
-    const del=(me&&(me.id==m.uid||me.id==u.id||me.role!='user'))?`<button class="btn d sm" type="button" data-del="${m.id}">删除</button>`:'';
-    return `<div class="msg-i"><div class="mchip"><a href="#/u/${esc(m.name)}">@${esc(m.name)}</a></div><div class="msg-b">${esc(m.body)}</div><div class="msg-m"><small class="muted">${D(m.ts)}</small>${del}</div></div>`;
+    const del=(me&&(me.id==m.uid||me.id==u.id||me.role!='user'))?`<button class="btn d sm msg-del" type="button" data-del="${m.id}">删除</button>`:'';
+    return `<div class="msg-i"><div class="msg-hd"><span class="mchip"><a href="#/u/${esc(m.name)}">@${esc(m.name)}</a></span><small class="muted">${D(m.ts)}</small>${del}</div><div class="msg-b">${esc(m.body)}</div></div>`;
   };
   const msgHtml=`<section class="u-msgs"><b class="u-sec-t">留言板 <small class="muted">${(d.msgs&&d.msgs.total)||0} 条</small></b>
-  ${u.allow_msg?(me?`<div class="msg-form"><textarea id="msg-b" rows="3" maxlength="1000" placeholder="说点什么…（≤1000 字）"></textarea><button class="btn p" type="button" id="msg-send">发布</button></div>`:'<p class="muted">登录后可留言。</p>'):'<p class="muted">主人已关闭主页留言。</p>'}
+  ${u.allow_msg?(me?`<div class="msg-form"><textarea id="msg-b" rows="3" maxlength="1000" placeholder="说点什么…（≤1000 字）"></textarea><div class="hp-btn-row"><button class="btn p" type="button" id="msg-send">发布</button></div></div>`:'<p class="muted">登录后可留言。</p>'):'<p class="muted">主人已关闭主页留言。</p>'}
   <div id="msg-list">${mlist.map(msgItem).join('')||'<p class="muted" style="margin:8px 0">还没有留言，来坐沙发。</p>'}</div></section>`;
   $('#app').innerHTML=`<aside class="side"><a href="#/">← 返回列表</a><a href="#/cols">专栏</a><a href="#/board">留言板</a></aside><div class="art"><main>${banner}
   <div class="u-hwrap${themeCls}"><div class="u-head"><div class="u-row">${av}<div><h1 style="margin:0">${esc(u.nickname||u.name)}${roleLabel}${own?' <button class="btn-line sm" id="hp-edit-btn">编辑主页</button>':''}</h1><p class="muted" style="margin:4px 0 0">${esc(u.sign||'这个人很懒，什么都没写')}</p><p class="muted" style="margin:2px 0 0;font-size:12px">@${esc(u.name)} · 加入于 ${D(u.ts)}</p></div></div></div>
@@ -630,8 +632,8 @@ function route(){
 async function reset(tk){$('#app').innerHTML='<div style="max-width:400px;margin:0 auto;padding:40px 0"><div class="card" style="padding:26px"><h2 style="margin:0 0 6px;font-size:19px">设置新密码</h2><p class="muted" style="margin:0 0 18px">请设置一个至少 8 位的新密码</p><p><input id="n1" type="password" placeholder="新密码（至少 8 位）"></p><p><input id="n2" type="password" placeholder="再输入一次"></p><div class="hp-btn-row" style="margin-top:16px"><button class="btn p" id="rb">确认修改</button></div></div></div>';
  $('#app').classList.add('solo');
  $('#rb').onclick=async()=>{if($('#n1').value!=$('#n2').value)return toast('两次输入的密码不一致');try{await api('reset','POST',{token:tk,pw:$('#n1').value});toast('密码已修改，请重新登录');location.hash='#/';await init();login()}catch(e){toast(e)}}}
-document.onclick=e=>{const t=e.target.closest('.tag'),rk=e.target.closest('.rank .row'),c=e.target.closest('.post'),h=e.target.closest('[data-h]');
- if(t)location.hash=t.dataset.t?'#/t/'+encodeURIComponent(t.dataset.t):'#/';else if(rk)location.hash='#/p/'+rk.dataset.id;else if(c)location.hash='#/p/'+c.dataset.id;else if(h){e.preventDefault();const el=document.getElementById(h.dataset.h);if(el)el.scrollIntoView({behavior:'smooth'})}};
+document.onclick=e=>{const t=e.target.closest('.tag'),rk=e.target.closest('.rank .row'),ct=e.target.closest('.col-tag'),c=e.target.closest('.post'),h=e.target.closest('[data-h]');
+ if(t)location.hash=t.dataset.t?'#/t/'+encodeURIComponent(t.dataset.t):'#/';else if(rk)location.hash='#/p/'+rk.dataset.id;else if(ct){e.preventDefault();location.hash='#/c/'+ct.dataset.cid}else if(c)location.hash='#/p/'+c.dataset.id;else if(h){e.preventDefault();const el=document.getElementById(h.dataset.h);if(el)el.scrollIntoView({behavior:'smooth'})}};
 // K1：Esc 统一关闭浮层（通知面板 → 搜索层 → 登录/赞赏弹窗，一次关一层）
 addEventListener('keydown',e=>{
   if(e.key!=='Escape')return;

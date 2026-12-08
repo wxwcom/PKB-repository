@@ -1215,12 +1215,15 @@ html{scroll-padding-top:calc(var(--bar-h) + 12px)}
 .u-act a{color:var(--ac-h)}
 /* ⑧ 主页留言板 */
 .u-msgs{margin:24px 0 0}
-.msg-form{display:flex;flex-direction:column;gap:8px;margin:10px 0}
-.msg-form textarea{width:100%;resize:vertical}
-.msg-form .btn{align-self:flex-end}
-.msg-i{display:flex;flex-direction:column;gap:5px;padding:10px 12px;border:1px solid var(--line-2);border-radius:10px;margin:8px 0;background:var(--surface-2)}
-.msg-i .msg-b{word-break:break-word;line-height:1.65}
-.msg-m{display:flex;justify-content:space-between;align-items:center}
+.msg-form{display:flex;flex-direction:column;gap:8px;margin:12px 0 14px}
+.msg-form textarea{width:100%;resize:vertical;min-height:72px}
+.msg-i{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border:1px solid var(--line-2);border-radius:12px;margin:10px 0;background:var(--surface-2);transition:border-color .18s}
+.msg-i:hover{border-color:var(--line)}
+.msg-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:26px}
+.msg-hd .mchip{flex:0 0 auto}
+.msg-hd .muted{font-size:12px}
+.msg-del{margin-left:auto}
+.msg-i .msg-b{word-break:break-word;line-height:1.7;font-size:14px;color:var(--t-2)}
 /* ② 公告弹窗（唯一可点击项=「我已了解」） */
 .n-mask{position:fixed;inset:0;z-index:200;background:rgba(20,14,10,.5);display:flex;align-items:center;justify-content:center;padding:20px}
 .n-card{width:min(440px,100%);max-height:72vh;overflow:auto;background:var(--surface);border:1px solid var(--line);
@@ -1294,8 +1297,15 @@ label.btn input[type=file]{position:absolute;width:1px;height:1px;padding:0;marg
 /* 小键统一（与 .btn-line.sm :508 同值）；相册角标保持 20px */
 .btn.sm{flex:0 0 auto;height:30px;padding:0 12px;font-size:12px}
 .hp-gi button.btn{height:20px;padding:0 6px;font-size:11px}
-.msg-form .btn{align-self:flex-start;flex:0 0 auto}       /* 发布键同行左对齐（覆盖 :1220） */
 #tg{flex:1 1 160px;min-width:120px}                       /* 编辑器标签行吃剩余宽（selects 内联固定不受影响） */
+
+/* ── V10-6 · 专栏标识 + 后台成员搜索栏 ── */
+.pmeta .col-tag{display:inline-flex;align-items:center;padding:0 8px;border:1px solid var(--line);border-radius:var(--r-pill);font-size:12px;line-height:1.8;color:var(--m);text-decoration:none;transition:border-color .15s,color .15s,background .15s}
+.pmeta .col-tag:hover{border-color:var(--ac);color:var(--ac-h);background:var(--ac-bg)}
+.us-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+.us-bar input{flex:1 1 200px;min-width:160px}
+.us-bar select{flex:0 0 140px;width:140px}
+.us-bar .muted{flex:0 0 auto;font-size:12px}
 
 /* ── V10-3 · 编辑面板三级标题（修根因 C；结构选择器，<b> 语义保留） ── */
 .hp-edit>b:first-child{display:block;font-size:16px;font-weight:800;letter-spacing:-.2px;color:var(--t);margin:0 0 8px}
